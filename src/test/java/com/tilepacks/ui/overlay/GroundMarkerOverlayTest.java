@@ -108,6 +108,21 @@ public class GroundMarkerOverlayTest {
         assertEquals(0, GroundMarkerOverlay.resolveFillOpacity(0, config(OverrideOpacityMode.OFF, 100)));
     }
 
+    @Test
+    public void borderWidthUsesTheConfigDefaultWhenThePackHasNone() {
+        assertEquals(2.0, GroundMarkerOverlay.resolveBorderWidth(null, config(OverrideOpacityMode.OFF, 100)), 0.0);
+    }
+
+    @Test
+    public void borderWidthUsesThePackValueWhenCustomized() {
+        assertEquals(5.5, GroundMarkerOverlay.resolveBorderWidth(5.5, config(OverrideOpacityMode.OFF, 100)), 0.0);
+    }
+
+    @Test
+    public void borderWidthOfZeroIsACustomizedValueNotAMissingOne() {
+        assertEquals(0.0, GroundMarkerOverlay.resolveBorderWidth(0.0, config(OverrideOpacityMode.OFF, 100)), 0.0);
+    }
+
     private static TilePacksConfig config(OverrideOpacityMode mode, int overrideOpacity) {
         return new TilePacksConfig() {
             @Override

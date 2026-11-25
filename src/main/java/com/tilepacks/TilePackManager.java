@@ -230,7 +230,9 @@ public class TilePackManager {
         override.parsedPackTiles = pack.parsedPackTiles;
         override.defaultColor = pack.defaultColor;
         override.fillOpacity = pack.fillOpacity;
+        override.borderWidth = pack.borderWidth;
         override.visible = pack.visible;
+        override.hotkey = pack.hotkey;
 
         savePack(override);
         tilePacks.put(packId, override);
@@ -272,6 +274,17 @@ public class TilePackManager {
         fullOverridePackIds.add(packId);
     }
 
+    /** Saves the per-pack tile border width in pixels */
+    public void updatePackBorderWidth(Integer packId, double borderWidth) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.borderWidth = borderWidth;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
     /** Saves tile JSON */
     public void updatePackTiles(Integer packId, List<GroundMarkerPoint> points) {
         TilePack pack = preparePackForEditing(packId);
@@ -298,7 +311,7 @@ public class TilePackManager {
 
     private boolean isFullPackRecord(TilePack pack) {
         return pack.packName != null || pack.link != null || pack.packTiles != null
-                || pack.defaultColor != null || pack.fillOpacity != null;
+                || pack.defaultColor != null || pack.fillOpacity != null || pack.borderWidth != null;
     }
 
     public boolean isPackEnabled(Integer packId) {

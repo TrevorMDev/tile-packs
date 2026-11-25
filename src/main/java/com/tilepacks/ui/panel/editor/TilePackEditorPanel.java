@@ -32,6 +32,10 @@ import java.awt.Dimension;
 public class TilePackEditorPanel extends PluginPanel {
     private static final int MAX_FILL_OPACITY = 255;
     private static final String FILL_OPACITY_TEXT = "Fill Opacity: ";
+    // The border width slider counts half pixel steps, so 20 steps is 10 pixels
+    private static final double BORDER_WIDTH_STEP = 0.5;
+    private static final int MAX_BORDER_WIDTH_STEPS = 20;
+    private static final String BORDER_WIDTH_TEXT = "Border Width: ";
 
     private final TilePackManager tilePackManager;
     private final PointManager pointManager;
@@ -42,6 +46,8 @@ public class TilePackEditorPanel extends PluginPanel {
     private final PreviewButton defaultColorButton = new PreviewButton();
     private final JLabel fillOpacityLabel = new JLabel();
     private final JSlider fillOpacitySlider = new JSlider(0, MAX_FILL_OPACITY);
+    private final JLabel borderWidthLabel = new JLabel();
+    private final JSlider borderWidthSlider = new JSlider(0, MAX_BORDER_WIDTH_STEPS);
     private final Timer saveTimer;
 
     private Integer packId;
@@ -106,6 +112,17 @@ public class TilePackEditorPanel extends PluginPanel {
         content.add(fillOpacityLabel);
         content.add(Box.createVerticalStrut(6));
         content.add(fillOpacitySlider);
+
+        borderWidthLabel.setFont(FontManager.getRunescapeFont());
+        borderWidthLabel.setAlignmentX(LEFT_ALIGNMENT);
+        borderWidthSlider.setOpaque(false);
+        borderWidthSlider.setAlignmentX(LEFT_ALIGNMENT);
+        borderWidthSlider.setToolTipText("Width of the tile border for this pack (0-10)");
+        borderWidthSlider.addChangeListener(event -> borderWidthChanged());
+        content.add(Box.createVerticalStrut(12));
+        content.add(borderWidthLabel);
+        content.add(Box.createVerticalStrut(6));
+        content.add(borderWidthSlider);
         add(content, BorderLayout.CENTER);
 
         //temporary while this is in development, as it will not all be released together.
@@ -145,6 +162,9 @@ public class TilePackEditorPanel extends PluginPanel {
             int fillOpacity = resolveFillOpacity(pack);
             fillOpacitySlider.setValue(fillOpacity);
             showFillOpacity(fillOpacity);
+            int borderWidthSteps = resolveBorderWidthSteps(pack);
+            borderWidthSlider.setValue(borderWidthSteps);
+            showBorderWidth(borderWidthSteps);
         } finally {
             updatingField = false;
         }
@@ -177,6 +197,17 @@ public class TilePackEditorPanel extends PluginPanel {
 
     private void showFillOpacity(int fillOpacity) {
         fillOpacityLabel.setText(FILL_OPACITY_TEXT + fillOpacity);
+    }
+
+    /** The pack's own border width when customized, otherwise the plugin config default, as slider steps. */
+    private int resolveBorderWidthSteps(TilePack pack) {
+        double borderWidth = pack.borderWidth != null ? pack.borderWidth : config.borderWidth();
+        int steps = (int) Math.round(borderWidth / BORDER_WIDTH_STEP);
+        return Math.max(0, Math.min(MAX_BORDER_WIDTH_STEPS, steps));
+    }
+
+    private void showBorderWidth(int borderWidthSteps) {
+        borderWidthLabel.setText(BORDER_WIDTH_TEXT + String.format("%.1f", borderWidthSteps * BORDER_WIDTH_STEP));
     }
 
     // TODO: should probably move down into PreviewButton
@@ -218,6 +249,17 @@ public class TilePackEditorPanel extends PluginPanel {
             return;
         }
         tilePackManager.updatePackFillOpacity(packId, fillOpacity);
+        pointManager.loadPoints();
+    }
+
+    private void borderWidthChanged() {
+        int borderWidthSteps = borderWidthSlider.getValue();
+        showBorderWidth(borderWidthSteps);
+        // Saved on release, not on every drag step
+        if (updatingField || packId == null || borderWidthSlider.getValueIsAdjusting()) {
+            return;
+        }
+        tilePackManager.updatePackBorderWidth(packId, borderWidthSteps * BORDER_WIDTH_STEP);
         pointManager.loadPoints();
     }
 

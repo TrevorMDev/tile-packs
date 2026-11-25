@@ -20,4 +20,7 @@ public class ColorTileMarker {
     /** The pack's own fill alpha (0-255). Null means the pack has not customized it, so the config default applies. */
     @Nullable
     private Integer fillOpacity;
+    /** The pack's own border width in pixels. Null means the pack has not customized it, so the config default applies. */
+    @Nullable
+    private Double borderWidth;
 }

@@ -18,9 +18,12 @@ public class TilePack {
     public transient List<GroundMarkerPoint> parsedPackTiles;
     @Nullable
     public Color defaultColor;
-    /** Fill alpha (0-255) for this pack. If null, the plugin config default is used. */
+    /** Fill alpha (0-255) for this pack. Null means not customized, so the plugin config default is used. */
     @Nullable
     public Integer fillOpacity;
+    /** Tile border width in pixels for this pack. Null means not customized, so the plugin config default is used. */
+    @Nullable
+    public Double borderWidth;
     public boolean visible = true;
     @Nullable
     public Keybind hotkey;

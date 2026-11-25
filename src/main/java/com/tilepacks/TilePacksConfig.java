@@ -56,8 +56,8 @@ public interface TilePacksConfig extends Config {
 
     @ConfigItem(
             keyName = "borderWidth",
-            name = "Border Width",
-            description = "Width of the marked tile border"
+            name = "Default Border Width",
+            description = "Default width of the marked tile border. Each pack can set its own in the pack editor"
     )
     default double borderWidth() {
         return 2;

@@ -45,7 +45,9 @@ public class GroundMarkerOverlay extends Overlay {
             return null;
         }
 
-        Stroke stroke = new BasicStroke((float) config.borderWidth());
+        // Tiles of the same pack share a width, so the stroke is only rebuilt when the width changes
+        Stroke stroke = null;
+        double strokeWidth = 0;
         for (WorldView worldView : points.keySet()) {
             for (final ColorTileMarker point : points.get(worldView)) {
                 WorldPoint worldPoint = point.getWorldPoint();
@@ -66,6 +68,12 @@ public class GroundMarkerOverlay extends Overlay {
                 }
 
                 int fillOpacity = resolveFillOpacity(point.getFillOpacity(), config);
+
+                double borderWidth = resolveBorderWidth(point.getBorderWidth(), config);
+                if (stroke == null || borderWidth != strokeWidth) {
+                    stroke = new BasicStroke((float) borderWidth);
+                    strokeWidth = borderWidth;
+                }
 
                 drawTile(graphics, worldView, worldPoint, tileColor, label, fillOpacity, stroke);
             }
@@ -106,14 +114,24 @@ public class GroundMarkerOverlay extends Overlay {
 
     /**
      * Returns the fill alpha for a tile. A pack that has customized its fill opacity wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client.
      */
     static int resolveFillOpacity(@Nullable Integer packFillOpacity, TilePacksConfig config) {
         return packFillOpacity != null ? packFillOpacity : config.fillOpacity();
     }
 
     /**
+     * Returns the border width for a tile. A pack that has customized its border width wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client.
+     */
+    static double resolveBorderWidth(@Nullable Double packBorderWidth, TilePacksConfig config) {
+        return packBorderWidth != null ? packBorderWidth : config.borderWidth();
+    }
+
+    /**
      * Returns the color with the global override opacity applied for the configured mode. The RGB stays the same.
      * ALL sets the alpha to the override opacity; CAP only lowers alpha that is above it.
+     * Package private and static so it can be unit tested without a client.
      */
     static Color applyOverrideOpacity(Color color, TilePacksConfig config) {
         OverrideOpacityMode mode = config.overrideOpacityMode();

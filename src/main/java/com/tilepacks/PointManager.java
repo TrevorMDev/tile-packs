@@ -154,11 +154,12 @@ public class PointManager {
         for (int i = 0; i < regionPoints.points.size(); i++)
         {
             GroundMarkerPoint point = regionPoints.points.get(i);
-            Integer fillOpacity = regionPoints.packs.get(i).fillOpacity;
+            TilePack pack = regionPoints.packs.get(i);
             WorldPoint worldPoint = WorldPoint.fromRegion(point.getRegionId(), point.getRegionX(), point.getRegionY(), point.getZ());
             for (WorldPoint localWorldPoint : WorldPoint.toLocalInstance(wv, worldPoint))
             {
-                markers.add(new ColorTileMarker(localWorldPoint, point.getColor(), point.getLabel(), fillOpacity));
+                markers.add(new ColorTileMarker(localWorldPoint, point.getColor(), point.getLabel(),
+                        pack.fillOpacity, pack.borderWidth));
             }
         }
         return markers;

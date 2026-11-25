@@ -347,6 +347,67 @@ public class TilePackManagerTest extends TilePacksTest {
     }
 
     @Test
+    public void borderWidthIsSavedReloadedAndOldRecordsRemainNull() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        values.put("pack_10005", "{\"id\":10005,\"packName\":\"Legacy\",\"packTiles\":\"[]\"}");
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertNull(manager.getTilePacks().get(10005).borderWidth);
+        manager.updatePackBorderWidth(10005, 3.5);
+
+        TilePack saved = gson.fromJson(values.get("pack_10005"), TilePack.class);
+        assertEquals(Double.valueOf(3.5), saved.borderWidth);
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(10005);
+        assertEquals(Double.valueOf(3.5), reloaded.borderWidth);
+    }
+
+    @Test
+    public void bundledBorderWidthUpdateCreatesFullSameIdOverrideAndFullUpdatesRetainIt() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+        TilePack bundled = manager.getTilePacks().get(1);
+
+        manager.updatePackBorderWidth(1, 0.0);
+
+        TilePack override = gson.fromJson(values.get("pack_1"), TilePack.class);
+        assertEquals(Integer.valueOf(1), override.id);
+        assertEquals(bundled.packName, override.packName);
+        assertEquals(bundled.packTiles, override.packTiles);
+        assertEquals(Double.valueOf(0.0), override.borderWidth);
+        override.visible = false;
+        manager.updatePack(override);
+        assertEquals(Double.valueOf(0.0), gson.fromJson(values.get("pack_1"), TilePack.class).borderWidth);
+
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(1);
+        assertEquals(Double.valueOf(0.0), reloaded.borderWidth);
+        assertEquals(bundled.packTiles, reloaded.packTiles);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
+    public void borderWidthAloneIdentifiesSavedBundledFullRecord() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        TilePack savedRecord = new TilePack();
+        savedRecord.id = 1;
+        savedRecord.visible = false;
+        savedRecord.borderWidth = 4.0;
+        values.put("pack_1", gson.toJson(savedRecord));
+        stubConfiguration(configManager, values);
+
+        TilePackManager manager = new TilePackManager(gson, configManager);
+        TilePack loadedPack = manager.getTilePacks().get(1);
+
+        assertEquals(Double.valueOf(4.0), loadedPack.borderWidth);
+        assertFalse(loadedPack.visible);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
     public void creatingEmptyPackStoresEmptyArrayAndEnablesIt() {
         ConfigManager configManager = mockConfigManager();
         Map<String, String> values = new HashMap<>();
