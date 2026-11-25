@@ -65,8 +65,8 @@ public interface TilePacksConfig extends Config {
 
     @ConfigItem(
             keyName = "fillOpacity",
-            name = "Fill Opacity",
-            description = "Opacity of the tile fill color"
+            name = "Default Fill Opacity",
+            description = "Default opacity of the tile fill color. Each pack can set its own in the pack editor"
     )
     default int fillOpacity() {
         return 50;

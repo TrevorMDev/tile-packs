@@ -35,12 +35,12 @@ public class TilePacksContainerPanel extends PluginPanel {
                                    ColorPickerManager colorPickerManager,
                                    TilePacksConfig config) {
         this.tilePackManager = tilePackManager;
-                this.tilePackEditingManager = tilePackEditingManager;
+        this.tilePackEditingManager = tilePackEditingManager;
         setLayout(new BorderLayout());
 
         listPanel = new TilePacksListPanel(tilePackManager, pointManager, filterManager,
                 chatMessageManager, gson, this);
-        editorPanel = new TilePackEditorPanel(tilePackManager, colorPickerManager, config, this);
+        editorPanel = new TilePackEditorPanel(tilePackManager, pointManager, colorPickerManager, config, this);
 
         showPanel(listPanel);
     }

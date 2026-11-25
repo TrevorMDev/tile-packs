@@ -1,5 +1,6 @@
 package com.tilepacks.ui.panel.editor;
 
+import com.tilepacks.PointManager;
 import com.tilepacks.TilePackManager;
 import com.tilepacks.TilePacksConfig;
 import com.tilepacks.data.TilePack;
@@ -16,6 +17,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSlider;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -28,22 +30,29 @@ import java.awt.Dimension;
 
 /** Contains all editor functions for a single pack. */
 public class TilePackEditorPanel extends PluginPanel {
+    private static final int MAX_FILL_OPACITY = 255;
+    private static final String FILL_OPACITY_TEXT = "Fill Opacity: ";
+
     private final TilePackManager tilePackManager;
+    private final PointManager pointManager;
     private final ColorPickerManager colorPickerManager;
     private final TilePacksConfig config;
     private final TilePacksContainerPanel rootPanel;
     private final JTextField titleField = new JTextField();
     private final PreviewButton defaultColorButton = new PreviewButton();
+    private final JLabel fillOpacityLabel = new JLabel();
+    private final JSlider fillOpacitySlider = new JSlider(0, MAX_FILL_OPACITY);
     private final Timer saveTimer;
 
     private Integer packId;
     private boolean updatingField;
     private volatile boolean titleSavePending;
 
-    public TilePackEditorPanel(TilePackManager tilePackManager,
+    public TilePackEditorPanel(TilePackManager tilePackManager, PointManager pointManager,
                                ColorPickerManager colorPickerManager, TilePacksConfig config,
                                TilePacksContainerPanel rootPanel) {
         this.tilePackManager = tilePackManager;
+        this.pointManager = pointManager;
         this.colorPickerManager = colorPickerManager;
         this.config = config;
         this.rootPanel = rootPanel;
@@ -86,6 +95,17 @@ public class TilePackEditorPanel extends PluginPanel {
         content.add(colorLabel);
         content.add(Box.createVerticalStrut(6));
         content.add(defaultColorButton);
+
+        fillOpacityLabel.setFont(FontManager.getRunescapeFont());
+        fillOpacityLabel.setAlignmentX(LEFT_ALIGNMENT);
+        fillOpacitySlider.setOpaque(false);
+        fillOpacitySlider.setAlignmentX(LEFT_ALIGNMENT);
+        fillOpacitySlider.setToolTipText("Opacity of the tile fill for this pack (0-255)");
+        fillOpacitySlider.addChangeListener(event -> fillOpacityChanged());
+        content.add(Box.createVerticalStrut(12));
+        content.add(fillOpacityLabel);
+        content.add(Box.createVerticalStrut(6));
+        content.add(fillOpacitySlider);
         add(content, BorderLayout.CENTER);
 
         //temporary while this is in development, as it will not all be released together.
@@ -122,6 +142,9 @@ public class TilePackEditorPanel extends PluginPanel {
         updatingField = true;
         try {
             titleField.setText(pack.packName == null ? "" : pack.packName);
+            int fillOpacity = resolveFillOpacity(pack);
+            fillOpacitySlider.setValue(fillOpacity);
+            showFillOpacity(fillOpacity);
         } finally {
             updatingField = false;
         }
@@ -144,6 +167,16 @@ public class TilePackEditorPanel extends PluginPanel {
             return config.overrideColor();
         }
         return Color.YELLOW;
+    }
+
+    /** The pack's own fill opacity when customized, otherwise the plugin config default. */
+    private int resolveFillOpacity(TilePack pack) {
+        int fillOpacity = pack.fillOpacity != null ? pack.fillOpacity : config.fillOpacity();
+        return Math.max(0, Math.min(MAX_FILL_OPACITY, fillOpacity));
+    }
+
+    private void showFillOpacity(int fillOpacity) {
+        fillOpacityLabel.setText(FILL_OPACITY_TEXT + fillOpacity);
     }
 
     // TODO: should probably move down into PreviewButton
@@ -175,6 +208,17 @@ public class TilePackEditorPanel extends PluginPanel {
             });
             colorPicker.setVisible(true);
         });
+    }
+
+    private void fillOpacityChanged() {
+        int fillOpacity = fillOpacitySlider.getValue();
+        showFillOpacity(fillOpacity);
+        // Saved on release, not on every drag step
+        if (updatingField || packId == null || fillOpacitySlider.getValueIsAdjusting()) {
+            return;
+        }
+        tilePackManager.updatePackFillOpacity(packId, fillOpacity);
+        pointManager.loadPoints();
     }
 
     private void titleChanged() {

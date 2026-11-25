@@ -65,14 +65,16 @@ public class GroundMarkerOverlay extends Overlay {
                     label = point.getLabel();
                 }
 
-                drawTile(graphics, worldView, worldPoint, tileColor, label, stroke);
+                int fillOpacity = resolveFillOpacity(point.getFillOpacity(), config);
+
+                drawTile(graphics, worldView, worldPoint, tileColor, label, fillOpacity, stroke);
             }
         }
 
         return null;
     }
 
-    private void drawTile(Graphics2D graphics, WorldView worldView, WorldPoint point, Color color, @Nullable String label, Stroke borderStroke) {
+    private void drawTile(Graphics2D graphics, WorldView worldView, WorldPoint point, Color color, @Nullable String label, int fillOpacity, Stroke borderStroke) {
         if (client.getLocalPlayer().getWorldView().isTopLevel())
         {
             WorldPoint playerLocation = client.getLocalPlayer().getWorldLocation();
@@ -91,7 +93,7 @@ public class GroundMarkerOverlay extends Overlay {
         Polygon poly = Perspective.getCanvasTilePoly(client, lp);
         if (poly != null) {
             OverlayUtil.renderPolygon(graphics, poly, applyOverrideOpacity(color, config),
-                    new Color(0, 0, 0, config.fillOpacity()), borderStroke);
+                    new Color(0, 0, 0, fillOpacity), borderStroke);
         }
 
         if (!Strings.isNullOrEmpty(label)) {
@@ -103,9 +105,15 @@ public class GroundMarkerOverlay extends Overlay {
     }
 
     /**
+     * Returns the fill alpha for a tile. A pack that has customized its fill opacity wins, otherwise the plugin config default is used.
+     */
+    static int resolveFillOpacity(@Nullable Integer packFillOpacity, TilePacksConfig config) {
+        return packFillOpacity != null ? packFillOpacity : config.fillOpacity();
+    }
+
+    /**
      * Returns the color with the global override opacity applied for the configured mode. The RGB stays the same.
      * ALL sets the alpha to the override opacity; CAP only lowers alpha that is above it.
-     * Package private and static so it can be unit tested without a client.
      */
     static Color applyOverrideOpacity(Color color, TilePacksConfig config) {
         OverrideOpacityMode mode = config.overrideOpacityMode();

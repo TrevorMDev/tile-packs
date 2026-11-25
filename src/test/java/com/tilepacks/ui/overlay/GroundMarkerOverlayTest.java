@@ -93,6 +93,21 @@ public class GroundMarkerOverlayTest {
         assertEquals(255, GroundMarkerOverlay.applyOverrideOpacity(FAINT, config(OverrideOpacityMode.ALL, 100)).getAlpha());
     }
 
+    @Test
+    public void fillOpacityUsesTheConfigDefaultWhenThePackHasNone() {
+        assertEquals(50, GroundMarkerOverlay.resolveFillOpacity(null, config(OverrideOpacityMode.OFF, 100)));
+    }
+
+    @Test
+    public void fillOpacityUsesThePackValueWhenCustomized() {
+        assertEquals(200, GroundMarkerOverlay.resolveFillOpacity(200, config(OverrideOpacityMode.OFF, 100)));
+    }
+
+    @Test
+    public void fillOpacityOfZeroIsACustomizedValueNotAMissingOne() {
+        assertEquals(0, GroundMarkerOverlay.resolveFillOpacity(0, config(OverrideOpacityMode.OFF, 100)));
+    }
+
     private static TilePacksConfig config(OverrideOpacityMode mode, int overrideOpacity) {
         return new TilePacksConfig() {
             @Override

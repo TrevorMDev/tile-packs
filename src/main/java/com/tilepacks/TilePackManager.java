@@ -229,6 +229,7 @@ public class TilePackManager {
         override.packTiles = pack.packTiles;
         override.parsedPackTiles = pack.parsedPackTiles;
         override.defaultColor = pack.defaultColor;
+        override.fillOpacity = pack.fillOpacity;
         override.visible = pack.visible;
 
         savePack(override);
@@ -260,6 +261,17 @@ public class TilePackManager {
         fullOverridePackIds.add(packId);
     }
 
+    /** Saves the per-pack fill opacity (0-255). Null clears it so the pack follows the plugin config default again. */
+    public void updatePackFillOpacity(Integer packId, @Nullable Integer fillOpacity) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.fillOpacity = fillOpacity;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
     /** Saves tile JSON */
     public void updatePackTiles(Integer packId, List<GroundMarkerPoint> points) {
         TilePack pack = preparePackForEditing(packId);
@@ -285,7 +297,8 @@ public class TilePackManager {
     }
 
     private boolean isFullPackRecord(TilePack pack) {
-        return pack.packName != null || pack.link != null || pack.packTiles != null || pack.defaultColor != null;
+        return pack.packName != null || pack.link != null || pack.packTiles != null
+                || pack.defaultColor != null || pack.fillOpacity != null;
     }
 
     public boolean isPackEnabled(Integer packId) {

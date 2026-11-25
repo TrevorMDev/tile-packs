@@ -15,10 +15,10 @@ import net.runelite.api.WorldEntity;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
 
+import javax.annotation.Nullable;
 import javax.inject.Inject;
 import java.awt.Color;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * This class is responsible for translating the tile packs into drawable points
@@ -32,7 +32,7 @@ public class PointManager {
     private volatile ImmutableListMultimap<WorldView, ColorTileMarker> points = ImmutableListMultimap.of();
 
     @NonFinal
-    private Map<Integer, List<GroundMarkerPoint>> activePointsByRegion;
+    private Map<Integer, ActiveRegionPoints> activePointsByRegion;
 
     private final TilePackManager tilePackManager;
     private final Client client;
@@ -41,6 +41,12 @@ public class PointManager {
     PointManager(TilePackManager tilePackManager, Client client) {
         this.tilePackManager = tilePackManager;
         this.client = client;
+    }
+
+    /** The active points of one region. packs holds the pack each point came from, at the same index. */
+    private static class ActiveRegionPoints {
+        final List<GroundMarkerPoint> points = new ArrayList<>();
+        final List<TilePack> packs = new ArrayList<>();
     }
 
     //loads the points from the packs for the players active regions
@@ -83,7 +89,7 @@ public class PointManager {
 
         for (int regionId : regions)
         {
-            Collection<GroundMarkerPoint> regionPoints = getActivePoints(regionId);
+            ActiveRegionPoints regionPoints = getActiveRegionPoints(regionId);
             Collection<ColorTileMarker> colorTileMarkers = translateToColorTileMarker(worldView, regionPoints);
             updatedPoints.putAll(worldView, colorTileMarkers);
         }
@@ -91,6 +97,15 @@ public class PointManager {
 
     //gets the active points for a region, loading and indexing all enabled packs once.
     synchronized List<GroundMarkerPoint> getActivePoints(int regionId) {
+        ActiveRegionPoints regionPoints = getActiveRegionPoints(regionId);
+        if (regionPoints == null) {
+            return Collections.emptyList();
+        }
+        return regionPoints.points;
+    }
+
+    @Nullable
+    private synchronized ActiveRegionPoints getActiveRegionPoints(int regionId) {
         if (activePointsByRegion == null)
         {
             activePointsByRegion = new HashMap<>();
@@ -116,37 +131,36 @@ public class PointManager {
                     GroundMarkerPoint resolvedMarker = new GroundMarkerPoint(
                             marker.getRegionId(), marker.getRegionX(), marker.getRegionY(), marker.getZ(),
                             markerColor, marker.getLabel());
-                    activePointsByRegion
-                            .computeIfAbsent(resolvedMarker.getRegionId(), key -> new ArrayList<>())
-                            .add(resolvedMarker);
+                    ActiveRegionPoints regionPoints = activePointsByRegion
+                            .computeIfAbsent(resolvedMarker.getRegionId(), key -> new ActiveRegionPoints());
+                    regionPoints.points.add(resolvedMarker);
+                    regionPoints.packs.add(pack.getValue());
                 }
             }
 
         }
 
-        List<GroundMarkerPoint> regionPoints = activePointsByRegion.get(regionId);
-        if (regionPoints == null) {
-            return Collections.emptyList();
-        }
-        return regionPoints;
+        return activePointsByRegion.get(regionId);
     }
 
-    private Collection<ColorTileMarker> translateToColorTileMarker(WorldView wv, Collection<GroundMarkerPoint> points)
+    private Collection<ColorTileMarker> translateToColorTileMarker(WorldView wv, @Nullable ActiveRegionPoints regionPoints)
     {
-        if (points.isEmpty())
+        if (regionPoints == null || regionPoints.points.isEmpty())
         {
             return Collections.emptyList();
         }
 
-        return points.stream()
-                .map(point -> new ColorTileMarker(
-                        WorldPoint.fromRegion(point.getRegionId(), point.getRegionX(), point.getRegionY(), point.getZ()),
-                        point.getColor(), point.getLabel()))
-                .flatMap(colorTile ->
-                {
-                    final Collection<WorldPoint> localWorldPoints = WorldPoint.toLocalInstance(wv, colorTile.getWorldPoint());
-                    return localWorldPoints.stream().map(wp -> new ColorTileMarker(wp, colorTile.getColor(), colorTile.getLabel()));
-                })
-                .collect(Collectors.toList());
+        List<ColorTileMarker> markers = new ArrayList<>();
+        for (int i = 0; i < regionPoints.points.size(); i++)
+        {
+            GroundMarkerPoint point = regionPoints.points.get(i);
+            Integer fillOpacity = regionPoints.packs.get(i).fillOpacity;
+            WorldPoint worldPoint = WorldPoint.fromRegion(point.getRegionId(), point.getRegionX(), point.getRegionY(), point.getZ());
+            for (WorldPoint localWorldPoint : WorldPoint.toLocalInstance(wv, worldPoint))
+            {
+                markers.add(new ColorTileMarker(localWorldPoint, point.getColor(), point.getLabel(), fillOpacity));
+            }
+        }
+        return markers;
     }
 }
