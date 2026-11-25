@@ -75,8 +75,8 @@ public interface TilePacksConfig extends Config {
     @Range(min = 0, max = 100)
     @ConfigItem(
             keyName = "overrideOpacity",
-            name = "Override Opacity",
-            description = "Opacity (0-100) used by Override Opacity Mode"
+            name = "Default Override Opacity",
+            description = "Default opacity (0-100) used by the override opacity mode. Each pack can set its own in the pack editor"
     )
     default int overrideOpacity() {
         return 100;
@@ -84,8 +84,8 @@ public interface TilePacksConfig extends Config {
 
     @ConfigItem(
             keyName = "overrideOpacityMode",
-            name = "Override Opacity Mode",
-            description = "Off: No override. All: Always use Override. Cap: Opacity reduced to Override, but not raised if lower."
+            name = "Default Override Opacity Mode",
+            description = "Default mode. Off: No override. All: Always use Override. Cap: Opacity reduced to Override, but not raised if lower. Each pack can set its own in the pack editor"
     )
     default OverrideOpacityMode overrideOpacityMode() {
         return OverrideOpacityMode.OFF;

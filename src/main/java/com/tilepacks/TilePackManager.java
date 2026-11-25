@@ -3,6 +3,7 @@ package com.tilepacks;
 import com.google.common.base.Strings;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
+import com.tilepacks.TilePacksConfig.OverrideOpacityMode;
 import com.tilepacks.data.GroundMarkerPoint;
 import com.tilepacks.data.TilePack;
 import lombok.Value;
@@ -231,6 +232,8 @@ public class TilePackManager {
         override.defaultColor = pack.defaultColor;
         override.fillOpacity = pack.fillOpacity;
         override.borderWidth = pack.borderWidth;
+        override.overrideOpacity = pack.overrideOpacity;
+        override.overrideOpacityMode = pack.overrideOpacityMode;
         override.visible = pack.visible;
         override.hotkey = pack.hotkey;
 
@@ -285,6 +288,28 @@ public class TilePackManager {
         fullOverridePackIds.add(packId);
     }
 
+    /** Saves the per-pack override opacity (0-100) used by the override opacity mode */
+    public void updatePackOverrideOpacity(Integer packId, int overrideOpacity) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.overrideOpacity = overrideOpacity;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
+    /** Saves the per-pack override opacity mode */
+    public void updatePackOverrideOpacityMode(Integer packId, OverrideOpacityMode overrideOpacityMode) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.overrideOpacityMode = overrideOpacityMode;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
     /** Saves tile JSON */
     public void updatePackTiles(Integer packId, List<GroundMarkerPoint> points) {
         TilePack pack = preparePackForEditing(packId);
@@ -311,7 +336,8 @@ public class TilePackManager {
 
     private boolean isFullPackRecord(TilePack pack) {
         return pack.packName != null || pack.link != null || pack.packTiles != null
-                || pack.defaultColor != null || pack.fillOpacity != null || pack.borderWidth != null;
+                || pack.defaultColor != null || pack.fillOpacity != null || pack.borderWidth != null
+                || pack.overrideOpacity != null || pack.overrideOpacityMode != null;
     }
 
     public boolean isPackEnabled(Integer packId) {

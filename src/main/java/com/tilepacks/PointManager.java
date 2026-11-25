@@ -159,7 +159,7 @@ public class PointManager {
             for (WorldPoint localWorldPoint : WorldPoint.toLocalInstance(wv, worldPoint))
             {
                 markers.add(new ColorTileMarker(localWorldPoint, point.getColor(), point.getLabel(),
-                        pack.fillOpacity, pack.borderWidth));
+                        pack.fillOpacity, pack.borderWidth, pack.overrideOpacity, pack.overrideOpacityMode));
             }
         }
         return markers;

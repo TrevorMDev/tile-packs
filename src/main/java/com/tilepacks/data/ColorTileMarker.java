@@ -1,5 +1,6 @@
 package com.tilepacks.data;
 
+import com.tilepacks.TilePacksConfig.OverrideOpacityMode;
 import lombok.Value;
 import net.runelite.api.coords.WorldPoint;
 
@@ -23,4 +24,10 @@ public class ColorTileMarker {
     /** The pack's own border width in pixels. Null means the pack has not customized it, so the config default applies. */
     @Nullable
     private Double borderWidth;
+    /** The pack's own override opacity (0-100). Null means the pack has not customized it, so the config default applies. */
+    @Nullable
+    private Integer overrideOpacity;
+    /** The pack's own override opacity mode. Null means the pack has not customized it, so the config default applies. */
+    @Nullable
+    private OverrideOpacityMode overrideOpacityMode;
 }

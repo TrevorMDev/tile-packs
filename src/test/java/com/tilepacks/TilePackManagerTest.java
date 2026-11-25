@@ -1,5 +1,6 @@
 package com.tilepacks;
 
+import com.tilepacks.TilePacksConfig.OverrideOpacityMode;
 import com.tilepacks.data.GroundMarkerPoint;
 import com.tilepacks.data.TilePack;
 import net.runelite.client.config.ConfigManager;
@@ -405,6 +406,93 @@ public class TilePackManagerTest extends TilePacksTest {
         assertEquals(Double.valueOf(4.0), loadedPack.borderWidth);
         assertFalse(loadedPack.visible);
         assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
+    public void overrideOpacityIsSavedReloadedAndOldRecordsRemainNull() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        values.put("pack_10005", "{\"id\":10005,\"packName\":\"Legacy\",\"packTiles\":\"[]\"}");
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertNull(manager.getTilePacks().get(10005).overrideOpacity);
+        manager.updatePackOverrideOpacity(10005, 40);
+
+        TilePack saved = gson.fromJson(values.get("pack_10005"), TilePack.class);
+        assertEquals(Integer.valueOf(40), saved.overrideOpacity);
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(10005);
+        assertEquals(Integer.valueOf(40), reloaded.overrideOpacity);
+    }
+
+    @Test
+    public void overrideOpacityModeIsSavedReloadedAndOffIsNotTheSameAsNotCustomized() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        values.put("pack_10005", "{\"id\":10005,\"packName\":\"Legacy\",\"packTiles\":\"[]\"}");
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertNull(manager.getTilePacks().get(10005).overrideOpacityMode);
+        manager.updatePackOverrideOpacityMode(10005, OverrideOpacityMode.OFF);
+
+        assertTrue(values.get("pack_10005").contains("\"overrideOpacityMode\":\"OFF\""));
+        TilePack saved = gson.fromJson(values.get("pack_10005"), TilePack.class);
+        assertEquals(OverrideOpacityMode.OFF, saved.overrideOpacityMode);
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(10005);
+        assertEquals(OverrideOpacityMode.OFF, reloaded.overrideOpacityMode);
+    }
+
+    @Test
+    public void bundledOverrideOpacitySettingsCreateFullSameIdOverrideAndFullUpdatesRetainThem() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+        TilePack bundled = manager.getTilePacks().get(1);
+
+        manager.updatePackOverrideOpacity(1, 0);
+        manager.updatePackOverrideOpacityMode(1, OverrideOpacityMode.CAP);
+
+        TilePack override = gson.fromJson(values.get("pack_1"), TilePack.class);
+        assertEquals(Integer.valueOf(1), override.id);
+        assertEquals(bundled.packName, override.packName);
+        assertEquals(bundled.packTiles, override.packTiles);
+        assertEquals(Integer.valueOf(0), override.overrideOpacity);
+        assertEquals(OverrideOpacityMode.CAP, override.overrideOpacityMode);
+        override.visible = false;
+        manager.updatePack(override);
+        TilePack afterUpdate = gson.fromJson(values.get("pack_1"), TilePack.class);
+        assertEquals(Integer.valueOf(0), afterUpdate.overrideOpacity);
+        assertEquals(OverrideOpacityMode.CAP, afterUpdate.overrideOpacityMode);
+
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(1);
+        assertEquals(Integer.valueOf(0), reloaded.overrideOpacity);
+        assertEquals(OverrideOpacityMode.CAP, reloaded.overrideOpacityMode);
+        assertEquals(bundled.packTiles, reloaded.packTiles);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
+    public void overrideOpacitySettingsEachIdentifySavedBundledFullRecords() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        TilePack opacityRecord = new TilePack();
+        opacityRecord.id = 1;
+        opacityRecord.overrideOpacity = 60;
+        values.put("pack_1", gson.toJson(opacityRecord));
+        TilePack modeRecord = new TilePack();
+        modeRecord.id = 2;
+        modeRecord.overrideOpacityMode = OverrideOpacityMode.ALL;
+        values.put("pack_2", gson.toJson(modeRecord));
+        stubConfiguration(configManager, values);
+
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertEquals(Integer.valueOf(60), manager.getTilePacks().get(1).overrideOpacity);
+        assertEquals(OverrideOpacityMode.ALL, manager.getTilePacks().get(2).overrideOpacityMode);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+        assertTrue(manager.getFullOverridePackIds().contains(2));
     }
 
     @Test

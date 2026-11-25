@@ -3,6 +3,7 @@ package com.tilepacks.ui.panel.editor;
 import com.tilepacks.PointManager;
 import com.tilepacks.TilePackManager;
 import com.tilepacks.TilePacksConfig;
+import com.tilepacks.TilePacksConfig.OverrideOpacityMode;
 import com.tilepacks.data.TilePack;
 import com.tilepacks.ui.panel.TilePacksContainerPanel;
 import com.tilepacks.ui.panel.editor.actions.BackLabel;
@@ -15,6 +16,7 @@ import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -38,16 +40,21 @@ public class TilePackEditorPanel extends PluginPanel {
     private static final double BORDER_WIDTH_STEP = 0.5;
     private static final int MAX_BORDER_WIDTH_STEPS = 20;
     private static final double MAX_BORDER_WIDTH = MAX_BORDER_WIDTH_STEPS * BORDER_WIDTH_STEP;
+    private static final int MAX_OVERRIDE_OPACITY = 100;
     private static final int SPINNER_COLUMNS = 4;
 
     private static final String TITLE_TOOLTIP =
-            "<html>The name shown for this pack in the pack list.<br>Changes are saved automatically.</html>";
+            "The name shown for this pack in the pack list.";
     private static final String COLOR_TOOLTIP =
             "<html>Default color for this pack's tiles. Used for new tiles you<br>mark, and for any tile that has no color of its own.</html>";
     private static final String FILL_OPACITY_TOOLTIP =
             "<html>How opaque the tile fill is for this pack<br>(0 = invisible, 255 = solid). Follows the plugin's<br>Default Fill Opacity until you change it.</html>";
     private static final String BORDER_WIDTH_TOOLTIP =
             "<html>Width of the tile border in pixels for this pack.<br>Follows the plugin's Default Border Width<br>until you change it.</html>";
+    private static final String OVERRIDE_OPACITY_MODE_TOOLTIP =
+            "<html>Overrides the opacity of this pack's tile colors.<br>Off: tiles keep their own opacity.<br>All: every tile uses the Override Opacity.<br>Cap: opacity is lowered to the Override Opacity,<br>but never raised. Follows the plugin's Default<br>Override Opacity Mode until you change it.</html>";
+    private static final String OVERRIDE_OPACITY_TOOLTIP =
+            "<html>The opacity (0-100) used by the Override Opacity Mode<br>for this pack. Follows the plugin's Default Override<br>Opacity until you change it.</html>";
 
     private final TilePackManager tilePackManager;
     private final PointManager pointManager;
@@ -62,6 +69,11 @@ public class TilePackEditorPanel extends PluginPanel {
     private final JSlider borderWidthSlider = new JSlider(0, MAX_BORDER_WIDTH_STEPS);
     private final JSpinner borderWidthSpinner = createSpinner(
             new SpinnerNumberModel(0.0, 0.0, MAX_BORDER_WIDTH, BORDER_WIDTH_STEP), "0.0#");
+    private final JComboBox<OverrideOpacityMode> overrideOpacityModeBox =
+            new JComboBox<>(OverrideOpacityMode.values());
+    private final JSlider overrideOpacitySlider = new JSlider(0, MAX_OVERRIDE_OPACITY);
+    private final JSpinner overrideOpacitySpinner = createSpinner(
+            new SpinnerNumberModel(0, 0, MAX_OVERRIDE_OPACITY, 1), "0");
     private final Timer saveTimer;
     private final Timer settingsTimer;
 
@@ -70,6 +82,8 @@ public class TilePackEditorPanel extends PluginPanel {
     private volatile boolean titleSavePending;
     private boolean fillOpacitySavePending;
     private boolean borderWidthSavePending;
+    private boolean overrideOpacityModeSavePending;
+    private boolean overrideOpacitySavePending;
 
     public TilePackEditorPanel(TilePackManager tilePackManager, PointManager pointManager,
                                ColorPickerManager colorPickerManager, TilePacksConfig config,
@@ -145,6 +159,32 @@ public class TilePackEditorPanel extends PluginPanel {
         content.add(borderWidthLabel);
         content.add(Box.createVerticalStrut(6));
         content.add(createSliderRow(borderWidthSlider, borderWidthSpinner));
+
+        JLabel overrideOpacityModeLabel = new JLabel("Override Opacity Mode");
+        overrideOpacityModeLabel.setFont(FontManager.getRunescapeFont());
+        overrideOpacityModeLabel.setAlignmentX(LEFT_ALIGNMENT);
+        overrideOpacityModeBox.setAlignmentX(LEFT_ALIGNMENT);
+        overrideOpacityModeBox.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, overrideOpacityModeBox.getPreferredSize().height));
+        setTooltip(OVERRIDE_OPACITY_MODE_TOOLTIP, overrideOpacityModeLabel, overrideOpacityModeBox);
+        overrideOpacityModeBox.addActionListener(event -> overrideOpacityModeChanged());
+        content.add(Box.createVerticalStrut(12));
+        content.add(overrideOpacityModeLabel);
+        content.add(Box.createVerticalStrut(6));
+        content.add(overrideOpacityModeBox);
+
+        JLabel overrideOpacityLabel = new JLabel("Override Opacity");
+        overrideOpacityLabel.setFont(FontManager.getRunescapeFont());
+        overrideOpacityLabel.setAlignmentX(LEFT_ALIGNMENT);
+        overrideOpacitySlider.setOpaque(false);
+        setTooltip(OVERRIDE_OPACITY_TOOLTIP, overrideOpacityLabel, overrideOpacitySlider);
+        setSpinnerTooltip(OVERRIDE_OPACITY_TOOLTIP, overrideOpacitySpinner);
+        overrideOpacitySlider.addChangeListener(event -> overrideOpacitySliderChanged());
+        overrideOpacitySpinner.addChangeListener(event -> overrideOpacitySpinnerChanged());
+        content.add(Box.createVerticalStrut(12));
+        content.add(overrideOpacityLabel);
+        content.add(Box.createVerticalStrut(6));
+        content.add(createSliderRow(overrideOpacitySlider, overrideOpacitySpinner));
         add(content, BorderLayout.CENTER);
 
         //temporary while this is in development, as it will not all be released together.
@@ -220,6 +260,10 @@ public class TilePackEditorPanel extends PluginPanel {
             double borderWidth = resolveBorderWidth(pack);
             borderWidthSlider.setValue(toBorderWidthSteps(borderWidth));
             borderWidthSpinner.setValue(borderWidth);
+            overrideOpacityModeBox.setSelectedItem(resolveOverrideOpacityMode(pack));
+            int overrideOpacity = resolveOverrideOpacity(pack);
+            overrideOpacitySlider.setValue(overrideOpacity);
+            overrideOpacitySpinner.setValue(overrideOpacity);
         } finally {
             updatingField = false;
         }
@@ -259,6 +303,17 @@ public class TilePackEditorPanel extends PluginPanel {
     private static int toBorderWidthSteps(double borderWidth) {
         int steps = (int) Math.round(borderWidth / BORDER_WIDTH_STEP);
         return Math.max(0, Math.min(MAX_BORDER_WIDTH_STEPS, steps));
+    }
+
+    /** The pack's own override opacity mode when customized, otherwise the plugin config default. */
+    private OverrideOpacityMode resolveOverrideOpacityMode(TilePack pack) {
+        return pack.overrideOpacityMode != null ? pack.overrideOpacityMode : config.overrideOpacityMode();
+    }
+
+    /** The pack's own override opacity when customized, otherwise the plugin config default. */
+    private int resolveOverrideOpacity(TilePack pack) {
+        int overrideOpacity = pack.overrideOpacity != null ? pack.overrideOpacity : config.overrideOpacity();
+        return Math.max(0, Math.min(MAX_OVERRIDE_OPACITY, overrideOpacity));
     }
 
     // TODO: should probably move down into PreviewButton
@@ -363,6 +418,49 @@ public class TilePackEditorPanel extends PluginPanel {
         settingsTimer.restart();
     }
 
+    private void overrideOpacityModeChanged() {
+        if (updatingField || packId == null) {
+            return;
+        }
+        overrideOpacityModeSavePending = true;
+        flushPendingSettings();
+    }
+
+    private void overrideOpacitySliderChanged() {
+        if (updatingField) {
+            return;
+        }
+        updatingField = true;
+        try {
+            overrideOpacitySpinner.setValue(overrideOpacitySlider.getValue());
+        } finally {
+            updatingField = false;
+        }
+        // Saved on release, not on every drag step
+        if (packId == null || overrideOpacitySlider.getValueIsAdjusting()) {
+            return;
+        }
+        overrideOpacitySavePending = true;
+        flushPendingSettings();
+    }
+
+    private void overrideOpacitySpinnerChanged() {
+        if (updatingField) {
+            return;
+        }
+        updatingField = true;
+        try {
+            overrideOpacitySlider.setValue(((Number) overrideOpacitySpinner.getValue()).intValue());
+        } finally {
+            updatingField = false;
+        }
+        if (packId == null) {
+            return;
+        }
+        overrideOpacitySavePending = true;
+        settingsTimer.restart();
+    }
+
     private void titleChanged() {
         if (!updatingField && packId != null) {
             titleSavePending = true;
@@ -378,8 +476,8 @@ public class TilePackEditorPanel extends PluginPanel {
     }
 
     /**
-     * Saves the fill opacity and border width edits that are waiting. A value equal to what the pack already
-     * shows is skipped, so a click that changes nothing does not make the pack stop following the config default.
+     * Saves the per-pack setting edits that are waiting. A value equal to what the pack already shows is
+     * skipped, so a click that changes nothing does not make the pack stop following the config default.
      */
     private void savePendingSettings() {
         TilePack pack = packId == null ? null : tilePackManager.getTilePacks().get(packId);
@@ -399,9 +497,25 @@ public class TilePackEditorPanel extends PluginPanel {
                 saved = true;
             }
         }
+        if (pack != null && overrideOpacityModeSavePending) {
+            OverrideOpacityMode mode = (OverrideOpacityMode) overrideOpacityModeBox.getSelectedItem();
+            if (mode != null && mode != resolveOverrideOpacityMode(pack)) {
+                tilePackManager.updatePackOverrideOpacityMode(packId, mode);
+                saved = true;
+            }
+        }
+        if (pack != null && overrideOpacitySavePending) {
+            int overrideOpacity = ((Number) overrideOpacitySpinner.getValue()).intValue();
+            if (overrideOpacity != resolveOverrideOpacity(pack)) {
+                tilePackManager.updatePackOverrideOpacity(packId, overrideOpacity);
+                saved = true;
+            }
+        }
 
         fillOpacitySavePending = false;
         borderWidthSavePending = false;
+        overrideOpacityModeSavePending = false;
+        overrideOpacitySavePending = false;
         if (saved) {
             pointManager.loadPoints();
         }
@@ -425,6 +539,8 @@ public class TilePackEditorPanel extends PluginPanel {
         saveTimer.stop();
         fillOpacitySavePending = false;
         borderWidthSavePending = false;
+        overrideOpacityModeSavePending = false;
+        overrideOpacitySavePending = false;
         settingsTimer.stop();
     }
 }

@@ -15,23 +15,19 @@ public class GroundMarkerOverlayTest {
 
     @Test
     public void offLeavesTheColorUntouched() {
-        TilePacksConfig config = config(OverrideOpacityMode.OFF, 10);
-
-        assertSame(OPAQUE, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config));
-        assertSame(FAINT, GroundMarkerOverlay.applyOverrideOpacity(FAINT, config));
+        assertSame(OPAQUE, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.OFF, 10));
+        assertSame(FAINT, GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.OFF, 10));
     }
 
     @Test
     public void allSetsTheAlphaToTheOverrideForOpaqueAndFaintTiles() {
-        TilePacksConfig config = config(OverrideOpacityMode.ALL, 50);
-
-        assertEquals(128, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config).getAlpha());
-        assertEquals(128, GroundMarkerOverlay.applyOverrideOpacity(FAINT, config).getAlpha());
+        assertEquals(128, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.ALL, 50).getAlpha());
+        assertEquals(128, GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.ALL, 50).getAlpha());
     }
 
     @Test
     public void allKeepsTheRgb() {
-        Color result = GroundMarkerOverlay.applyOverrideOpacity(FAINT, config(OverrideOpacityMode.ALL, 50));
+        Color result = GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.ALL, 50);
 
         assertEquals(10, result.getRed());
         assertEquals(20, result.getGreen());
@@ -40,14 +36,14 @@ public class GroundMarkerOverlayTest {
 
     @Test
     public void capLowersTilesAboveTheCap() {
-        Color result = GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config(OverrideOpacityMode.CAP, 50));
+        Color result = GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.CAP, 50);
 
         assertEquals(128, result.getAlpha());
     }
 
     @Test
     public void capDoesNotRaiseTilesBelowTheCap() {
-        Color result = GroundMarkerOverlay.applyOverrideOpacity(FAINT, config(OverrideOpacityMode.CAP, 50));
+        Color result = GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.CAP, 50);
 
         assertEquals(FAINT, result);
     }
@@ -56,14 +52,14 @@ public class GroundMarkerOverlayTest {
     public void capLeavesTilesExactlyAtTheCapUnchanged() {
         Color atCap = new Color(10, 20, 30, 128);
 
-        Color result = GroundMarkerOverlay.applyOverrideOpacity(atCap, config(OverrideOpacityMode.CAP, 50));
+        Color result = GroundMarkerOverlay.applyOverrideOpacity(atCap, OverrideOpacityMode.CAP, 50);
 
         assertEquals(atCap, result);
     }
 
     @Test
     public void capKeepsTheRgb() {
-        Color result = GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config(OverrideOpacityMode.CAP, 50));
+        Color result = GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.CAP, 50);
 
         assertEquals(10, result.getRed());
         assertEquals(20, result.getGreen());
@@ -72,25 +68,21 @@ public class GroundMarkerOverlayTest {
 
     @Test
     public void capAtZeroHidesEveryTile() {
-        TilePacksConfig config = config(OverrideOpacityMode.CAP, 0);
-
-        assertEquals(0, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config).getAlpha());
-        assertEquals(0, GroundMarkerOverlay.applyOverrideOpacity(FAINT, config).getAlpha());
+        assertEquals(0, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.CAP, 0).getAlpha());
+        assertEquals(0, GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.CAP, 0).getAlpha());
     }
 
     @Test
     public void capAtFullOpacityChangesNothing() {
-        TilePacksConfig config = config(OverrideOpacityMode.CAP, 100);
-
-        assertEquals(OPAQUE, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config));
-        assertEquals(FAINT, GroundMarkerOverlay.applyOverrideOpacity(FAINT, config));
+        assertEquals(OPAQUE, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.CAP, 100));
+        assertEquals(FAINT, GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.CAP, 100));
     }
 
     @Test
     public void overridePercentIsConvertedToAlphaWithRounding() {
-        assertEquals(64, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config(OverrideOpacityMode.ALL, 25)).getAlpha());
-        assertEquals(128, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, config(OverrideOpacityMode.ALL, 50)).getAlpha());
-        assertEquals(255, GroundMarkerOverlay.applyOverrideOpacity(FAINT, config(OverrideOpacityMode.ALL, 100)).getAlpha());
+        assertEquals(64, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.ALL, 25).getAlpha());
+        assertEquals(128, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.ALL, 50).getAlpha());
+        assertEquals(255, GroundMarkerOverlay.applyOverrideOpacity(FAINT, OverrideOpacityMode.ALL, 100).getAlpha());
     }
 
     @Test
@@ -121,6 +113,39 @@ public class GroundMarkerOverlayTest {
     @Test
     public void borderWidthOfZeroIsACustomizedValueNotAMissingOne() {
         assertEquals(0.0, GroundMarkerOverlay.resolveBorderWidth(0.0, config(OverrideOpacityMode.OFF, 100)), 0.0);
+    }
+
+    @Test
+    public void overrideOpacityUsesTheConfigDefaultWhenThePackHasNone() {
+        assertEquals(30, GroundMarkerOverlay.resolveOverrideOpacity(null, config(OverrideOpacityMode.ALL, 30)));
+    }
+
+    @Test
+    public void overrideOpacityUsesThePackValueWhenCustomized() {
+        assertEquals(80, GroundMarkerOverlay.resolveOverrideOpacity(80, config(OverrideOpacityMode.ALL, 30)));
+    }
+
+    @Test
+    public void overrideOpacityOfZeroIsACustomizedValueNotAMissingOne() {
+        assertEquals(0, GroundMarkerOverlay.resolveOverrideOpacity(0, config(OverrideOpacityMode.ALL, 30)));
+    }
+
+    @Test
+    public void overrideOpacityModeUsesTheConfigDefaultWhenThePackHasNone() {
+        assertEquals(OverrideOpacityMode.CAP,
+                GroundMarkerOverlay.resolveOverrideOpacityMode(null, config(OverrideOpacityMode.CAP, 30)));
+    }
+
+    @Test
+    public void overrideOpacityModeUsesThePackValueWhenCustomized() {
+        assertEquals(OverrideOpacityMode.ALL,
+                GroundMarkerOverlay.resolveOverrideOpacityMode(OverrideOpacityMode.ALL, config(OverrideOpacityMode.CAP, 30)));
+    }
+
+    @Test
+    public void aPackCanTurnTheOverrideOffWhenTheConfigDefaultHasItOn() {
+        assertEquals(OverrideOpacityMode.OFF,
+                GroundMarkerOverlay.resolveOverrideOpacityMode(OverrideOpacityMode.OFF, config(OverrideOpacityMode.ALL, 30)));
     }
 
     private static TilePacksConfig config(OverrideOpacityMode mode, int overrideOpacity) {

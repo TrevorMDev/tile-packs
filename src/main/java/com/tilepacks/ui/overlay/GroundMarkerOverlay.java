@@ -67,22 +67,21 @@ public class GroundMarkerOverlay extends Overlay {
                     label = point.getLabel();
                 }
 
-                int fillOpacity = resolveFillOpacity(point.getFillOpacity(), config);
-
                 double borderWidth = resolveBorderWidth(point.getBorderWidth(), config);
                 if (stroke == null || borderWidth != strokeWidth) {
                     stroke = new BasicStroke((float) borderWidth);
                     strokeWidth = borderWidth;
                 }
 
-                drawTile(graphics, worldView, worldPoint, tileColor, label, fillOpacity, stroke);
+                drawTile(graphics, worldView, point, tileColor, label, stroke);
             }
         }
 
         return null;
     }
 
-    private void drawTile(Graphics2D graphics, WorldView worldView, WorldPoint point, Color color, @Nullable String label, int fillOpacity, Stroke borderStroke) {
+    private void drawTile(Graphics2D graphics, WorldView worldView, ColorTileMarker marker, Color color, @Nullable String label, Stroke borderStroke) {
+        WorldPoint point = marker.getWorldPoint();
         if (client.getLocalPlayer().getWorldView().isTopLevel())
         {
             WorldPoint playerLocation = client.getLocalPlayer().getWorldLocation();
@@ -100,8 +99,11 @@ public class GroundMarkerOverlay extends Overlay {
 
         Polygon poly = Perspective.getCanvasTilePoly(client, lp);
         if (poly != null) {
-            OverlayUtil.renderPolygon(graphics, poly, applyOverrideOpacity(color, config),
-                    new Color(0, 0, 0, fillOpacity), borderStroke);
+            Color borderColor = applyOverrideOpacity(color,
+                    resolveOverrideOpacityMode(marker.getOverrideOpacityMode(), config),
+                    resolveOverrideOpacity(marker.getOverrideOpacity(), config));
+            int fillOpacity = resolveFillOpacity(marker.getFillOpacity(), config);
+            OverlayUtil.renderPolygon(graphics, poly, borderColor, new Color(0, 0, 0, fillOpacity), borderStroke);
         }
 
         if (!Strings.isNullOrEmpty(label)) {
@@ -129,16 +131,31 @@ public class GroundMarkerOverlay extends Overlay {
     }
 
     /**
-     * Returns the color with the global override opacity applied for the configured mode. The RGB stays the same.
+     * Returns the override opacity (0-100) for a tile. A pack that has customized it wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client.
+     */
+    static int resolveOverrideOpacity(@Nullable Integer packOverrideOpacity, TilePacksConfig config) {
+        return packOverrideOpacity != null ? packOverrideOpacity : config.overrideOpacity();
+    }
+
+    /**
+     * Returns the override opacity mode for a tile. A pack that has customized it wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client.
+     */
+    static OverrideOpacityMode resolveOverrideOpacityMode(@Nullable OverrideOpacityMode packMode, TilePacksConfig config) {
+        return packMode != null ? packMode : config.overrideOpacityMode();
+    }
+
+    /**
+     * Returns the color with the override opacity (0-100) applied for the mode. The RGB stays the same.
      * ALL sets the alpha to the override opacity; CAP only lowers alpha that is above it.
      * Package private and static so it can be unit tested without a client.
      */
-    static Color applyOverrideOpacity(Color color, TilePacksConfig config) {
-        OverrideOpacityMode mode = config.overrideOpacityMode();
+    static Color applyOverrideOpacity(Color color, OverrideOpacityMode mode, int overrideOpacity) {
         if (mode == OverrideOpacityMode.OFF) {
             return color;
         }
-        int overrideAlpha = Math.round(config.overrideOpacity() * 255f / 100f);
+        int overrideAlpha = Math.round(overrideOpacity * 255f / 100f);
         int alpha = mode == OverrideOpacityMode.CAP ? Math.min(color.getAlpha(), overrideAlpha) : overrideAlpha;
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }

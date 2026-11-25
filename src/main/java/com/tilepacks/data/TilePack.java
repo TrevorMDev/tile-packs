@@ -1,5 +1,6 @@
 package com.tilepacks.data;
 
+import com.tilepacks.TilePacksConfig.OverrideOpacityMode;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.config.Keybind;
 
@@ -24,6 +25,12 @@ public class TilePack {
     /** Tile border width in pixels for this pack. Null means not customized, so the plugin config default is used. */
     @Nullable
     public Double borderWidth;
+    /** Opacity (0-100) used by the override opacity mode for this pack. Null means not customized, so the plugin config default is used. */
+    @Nullable
+    public Integer overrideOpacity;
+    /** Override opacity mode for this pack. Null means not customized, so the plugin config default is used. */
+    @Nullable
+    public OverrideOpacityMode overrideOpacityMode;
     public boolean visible = true;
     @Nullable
     public Keybind hotkey;
