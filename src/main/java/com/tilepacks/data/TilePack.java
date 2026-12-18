@@ -19,6 +19,9 @@ public class TilePack {
     public transient List<GroundMarkerPoint> parsedPackTiles;
     @Nullable
     public Color defaultColor;
+    /** When true every tile of this pack renders in its default color. Null means not customized, so the plugin config default is used. */
+    @Nullable
+    public Boolean overrideColorActive;
     /** Fill alpha (0-255) for this pack. Null means not customized, so the plugin config default is used. */
     @Nullable
     public Integer fillOpacity;
@@ -31,6 +34,12 @@ public class TilePack {
     /** Override opacity mode for this pack. Null means not customized, so the plugin config default is used. */
     @Nullable
     public OverrideOpacityMode overrideOpacityMode;
+    /** Whether this pack draws its tiles on the minimap. Null means not customized, so the plugin config default is used. */
+    @Nullable
+    public Boolean drawTilesOnMinimap;
+    /** Whether this pack shows its tile labels. Null means not customized, so the plugin config default is used. */
+    @Nullable
+    public Boolean showLabels;
     public boolean visible = true;
     @Nullable
     public Keybind hotkey;

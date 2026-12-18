@@ -55,15 +55,11 @@ public class GroundMarkerOverlay extends Overlay {
                     continue;
                 }
 
-                Color tileColor;
-                if (config.overrideColorActive()) {
-                    tileColor = config.overrideColor();
-                } else {
-                    tileColor = point.getColor();
-                }
+                Color tileColor = resolveTileColor(point.getColor(), point.getDefaultColor(),
+                        resolveOverrideColorActive(point.getOverrideColorActive(), config), config);
 
                 String label = null;
-                if (config.showLabels()) {
+                if (resolveShowLabels(point.getShowLabels(), config)) {
                     label = point.getLabel();
                 }
 
@@ -112,6 +108,44 @@ public class GroundMarkerOverlay extends Overlay {
                 OverlayUtil.renderTextLocation(graphics, canvasTextLocation, label, color);
             }
         }
+    }
+
+    /**
+     * Returns whether a pack shows its tile labels. A pack that has customized it wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client.
+     */
+    static boolean resolveShowLabels(@Nullable Boolean packShowLabels, TilePacksConfig config) {
+        return packShowLabels != null ? packShowLabels : config.showLabels();
+    }
+
+    /**
+     * Returns whether a pack draws its tiles on the minimap. A pack that has customized it wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client, and shared with the minimap overlay.
+     */
+    static boolean resolveDrawTilesOnMinimap(@Nullable Boolean packDrawTilesOnMinimap, TilePacksConfig config) {
+        return packDrawTilesOnMinimap != null ? packDrawTilesOnMinimap : config.drawTilesOnMinimmap();
+    }
+
+    /**
+     * Returns whether a pack draws every tile in its default color. A pack that has customized it wins, otherwise the plugin config default is used.
+     * Package private and static so it can be unit tested without a client, and shared with the minimap overlay.
+     */
+    static boolean resolveOverrideColorActive(@Nullable Boolean packOverrideColorActive, TilePacksConfig config) {
+        return packOverrideColorActive != null ? packOverrideColorActive : config.overrideColorActive();
+    }
+
+    /**
+     * Returns the color a tile is drawn in. A pack without a default color uses the config override color instead.
+     * With override color active every tile uses that pack color, otherwise a tile keeps its own color.
+     * Package private and static so it can be unit tested without a client, and shared with the minimap overlay.
+     */
+    static Color resolveTileColor(@Nullable Color tileColor, @Nullable Color packDefaultColor,
+                                  boolean overrideColorActive, TilePacksConfig config) {
+        Color packColor = packDefaultColor != null ? packDefaultColor : config.overrideColor();
+        if (overrideColorActive) {
+            return packColor;
+        }
+        return tileColor != null ? tileColor : packColor;
     }
 
     /**

@@ -7,11 +7,16 @@ import org.junit.Test;
 import java.awt.Color;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 public class GroundMarkerOverlayTest {
     private static final Color OPAQUE = new Color(10, 20, 30, 255);
     private static final Color FAINT = new Color(10, 20, 30, 40);
+    private static final Color TILE = new Color(1, 2, 3);
+    private static final Color PACK = new Color(4, 5, 6);
+    private static final Color CONFIG = new Color(7, 8, 9);
 
     @Test
     public void offLeavesTheColorUntouched() {
@@ -148,6 +153,71 @@ public class GroundMarkerOverlayTest {
                 GroundMarkerOverlay.resolveOverrideOpacityMode(OverrideOpacityMode.OFF, config(OverrideOpacityMode.ALL, 30)));
     }
 
+    @Test
+    public void overrideColorActiveUsesTheConfigDefaultWhenThePackHasNone() {
+        assertTrue(GroundMarkerOverlay.resolveOverrideColorActive(null, colorConfig(true)));
+        assertFalse(GroundMarkerOverlay.resolveOverrideColorActive(null, colorConfig(false)));
+    }
+
+    @Test
+    public void overrideColorActiveUsesThePackValueWhenCustomized() {
+        assertTrue(GroundMarkerOverlay.resolveOverrideColorActive(true, colorConfig(false)));
+    }
+
+    @Test
+    public void aPackCanTurnOverrideColorOffWhenTheConfigDefaultHasItOn() {
+        assertFalse(GroundMarkerOverlay.resolveOverrideColorActive(false, colorConfig(true)));
+    }
+
+    @Test
+    public void tilesKeepTheirOwnColorWhenOverrideColorIsOff() {
+        assertEquals(TILE, GroundMarkerOverlay.resolveTileColor(TILE, PACK, false, colorConfig(false)));
+    }
+
+    @Test
+    public void tilesWithoutAColorUseThePackDefaultColor() {
+        assertEquals(PACK, GroundMarkerOverlay.resolveTileColor(null, PACK, false, colorConfig(false)));
+    }
+
+    @Test
+    public void tilesWithNoColorAnywhereUseTheConfigOverrideColor() {
+        assertEquals(CONFIG, GroundMarkerOverlay.resolveTileColor(null, null, false, colorConfig(false)));
+    }
+
+    @Test
+    public void activeOverrideColorDrawsEveryTileInThePackDefaultColor() {
+        assertEquals(PACK, GroundMarkerOverlay.resolveTileColor(TILE, PACK, true, colorConfig(false)));
+    }
+
+    @Test
+    public void activeOverrideColorFallsBackToTheConfigOverrideColorWhenThePackHasNoDefault() {
+        assertEquals(CONFIG, GroundMarkerOverlay.resolveTileColor(TILE, null, true, colorConfig(false)));
+    }
+
+    @Test
+    public void showLabelsUsesTheConfigDefaultWhenThePackHasNone() {
+        assertTrue(GroundMarkerOverlay.resolveShowLabels(null, toggleConfig(true, false)));
+        assertFalse(GroundMarkerOverlay.resolveShowLabels(null, toggleConfig(false, false)));
+    }
+
+    @Test
+    public void showLabelsUsesThePackValueWhenCustomized() {
+        assertTrue(GroundMarkerOverlay.resolveShowLabels(true, toggleConfig(false, false)));
+        assertFalse(GroundMarkerOverlay.resolveShowLabels(false, toggleConfig(true, false)));
+    }
+
+    @Test
+    public void drawTilesOnMinimapUsesTheConfigDefaultWhenThePackHasNone() {
+        assertTrue(GroundMarkerOverlay.resolveDrawTilesOnMinimap(null, toggleConfig(false, true)));
+        assertFalse(GroundMarkerOverlay.resolveDrawTilesOnMinimap(null, toggleConfig(false, false)));
+    }
+
+    @Test
+    public void drawTilesOnMinimapUsesThePackValueWhenCustomized() {
+        assertTrue(GroundMarkerOverlay.resolveDrawTilesOnMinimap(true, toggleConfig(false, false)));
+        assertFalse(GroundMarkerOverlay.resolveDrawTilesOnMinimap(false, toggleConfig(false, true)));
+    }
+
     private static TilePacksConfig config(OverrideOpacityMode mode, int overrideOpacity) {
         return new TilePacksConfig() {
             @Override
@@ -158,6 +228,34 @@ public class GroundMarkerOverlayTest {
             @Override
             public int overrideOpacity() {
                 return overrideOpacity;
+            }
+        };
+    }
+
+    private static TilePacksConfig colorConfig(boolean overrideColorActive) {
+        return new TilePacksConfig() {
+            @Override
+            public boolean overrideColorActive() {
+                return overrideColorActive;
+            }
+
+            @Override
+            public Color overrideColor() {
+                return CONFIG;
+            }
+        };
+    }
+
+    private static TilePacksConfig toggleConfig(boolean showLabels, boolean drawTilesOnMinimap) {
+        return new TilePacksConfig() {
+            @Override
+            public boolean showLabels() {
+                return showLabels;
+            }
+
+            @Override
+            public boolean drawTilesOnMinimmap() {
+                return drawTilesOnMinimap;
             }
         };
     }

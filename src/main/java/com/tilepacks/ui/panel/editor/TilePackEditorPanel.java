@@ -16,6 +16,7 @@ import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -46,7 +47,9 @@ public class TilePackEditorPanel extends PluginPanel {
     private static final String TITLE_TOOLTIP =
             "The name shown for this pack in the pack list.";
     private static final String COLOR_TOOLTIP =
-            "<html>Default color for this pack's tiles. Used for new tiles you<br>mark, and for any tile that has no color of its own.</html>";
+            "<html>Default color for this pack's tiles. Used for new tiles you<br>mark, and for any tile that has no color of its own. Uses the<br>plugin's Default Override Color until you pick one.</html>";
+    private static final String OVERRIDE_COLOR_ACTIVE_TOOLTIP =
+            "<html>When checked, every tile in this pack is drawn in the<br>pack's default color instead of its own color. Follows the<br>plugin's Default Override Color Active until you change it.</html>";
     private static final String FILL_OPACITY_TOOLTIP =
             "<html>How opaque the tile fill is for this pack<br>(0 = invisible, 255 = solid). Follows the plugin's<br>Default Fill Opacity until you change it.</html>";
     private static final String BORDER_WIDTH_TOOLTIP =
@@ -55,6 +58,10 @@ public class TilePackEditorPanel extends PluginPanel {
             "<html>Overrides the opacity of this pack's tile colors.<br>Off: tiles keep their own opacity.<br>All: every tile uses the Override Opacity.<br>Cap: opacity is lowered to the Override Opacity,<br>but never raised. Follows the plugin's Default<br>Override Opacity Mode until you change it.</html>";
     private static final String OVERRIDE_OPACITY_TOOLTIP =
             "<html>The opacity (0-100) used by the Override Opacity Mode<br>for this pack. Follows the plugin's Default Override<br>Opacity until you change it.</html>";
+    private static final String SHOW_LABELS_TOOLTIP =
+            "<html>When checked, this pack's tile labels are shown in the<br>game world. Follows the plugin's Default Show Labels<br>until you change it.</html>";
+    private static final String DRAW_ON_MINIMAP_TOOLTIP =
+            "<html>When checked, this pack's tiles are also drawn on the<br>minimap. Follows the plugin's Default Draw Tiles on<br>Minimap until you change it.</html>";
 
     private final TilePackManager tilePackManager;
     private final PointManager pointManager;
@@ -63,6 +70,7 @@ public class TilePackEditorPanel extends PluginPanel {
     private final TilePacksContainerPanel rootPanel;
     private final JTextField titleField = new JTextField();
     private final PreviewButton defaultColorButton = new PreviewButton();
+    private final JCheckBox overrideColorActiveBox = new JCheckBox("Override");
     private final JSlider fillOpacitySlider = new JSlider(0, MAX_FILL_OPACITY);
     private final JSpinner fillOpacitySpinner = createSpinner(
             new SpinnerNumberModel(0, 0, MAX_FILL_OPACITY, 1), "0");
@@ -74,16 +82,21 @@ public class TilePackEditorPanel extends PluginPanel {
     private final JSlider overrideOpacitySlider = new JSlider(0, MAX_OVERRIDE_OPACITY);
     private final JSpinner overrideOpacitySpinner = createSpinner(
             new SpinnerNumberModel(0, 0, MAX_OVERRIDE_OPACITY, 1), "0");
+    private final JCheckBox showLabelsBox = new JCheckBox("Show labels");
+    private final JCheckBox drawTilesOnMinimapBox = new JCheckBox("Draw tiles on minimap");
     private final Timer saveTimer;
     private final Timer settingsTimer;
 
     private Integer packId;
     private boolean updatingField;
     private volatile boolean titleSavePending;
+    private boolean overrideColorActiveSavePending;
     private boolean fillOpacitySavePending;
     private boolean borderWidthSavePending;
     private boolean overrideOpacityModeSavePending;
     private boolean overrideOpacitySavePending;
+    private boolean showLabelsSavePending;
+    private boolean drawTilesOnMinimapSavePending;
 
     public TilePackEditorPanel(TilePackManager tilePackManager, PointManager pointManager,
                                ColorPickerManager colorPickerManager, TilePacksConfig config,
@@ -126,13 +139,17 @@ public class TilePackEditorPanel extends PluginPanel {
         JLabel colorLabel = new JLabel("Default Tile Color");
         colorLabel.setFont(FontManager.getRunescapeFont());
         colorLabel.setAlignmentX(LEFT_ALIGNMENT);
-        defaultColorButton.setAlignmentX(LEFT_ALIGNMENT);
         setTooltip(COLOR_TOOLTIP, colorLabel, defaultColorButton);
         defaultColorButton.addActionListener(event -> openColorPicker());
+        overrideColorActiveBox.setFont(FontManager.getRunescapeFont());
+        overrideColorActiveBox.setOpaque(false);
+        overrideColorActiveBox.setFocusable(false);
+        overrideColorActiveBox.setToolTipText(OVERRIDE_COLOR_ACTIVE_TOOLTIP);
+        overrideColorActiveBox.addActionListener(event -> overrideColorActiveChanged());
         content.add(Box.createVerticalStrut(12));
         content.add(colorLabel);
         content.add(Box.createVerticalStrut(6));
-        content.add(defaultColorButton);
+        content.add(createRow(defaultColorButton, overrideColorActiveBox));
 
         JLabel fillOpacityLabel = new JLabel("Fill Opacity");
         fillOpacityLabel.setFont(FontManager.getRunescapeFont());
@@ -145,7 +162,7 @@ public class TilePackEditorPanel extends PluginPanel {
         content.add(Box.createVerticalStrut(12));
         content.add(fillOpacityLabel);
         content.add(Box.createVerticalStrut(6));
-        content.add(createSliderRow(fillOpacitySlider, fillOpacitySpinner));
+        content.add(createRow(fillOpacitySlider, fillOpacitySpinner));
 
         JLabel borderWidthLabel = new JLabel("Border Width");
         borderWidthLabel.setFont(FontManager.getRunescapeFont());
@@ -158,7 +175,7 @@ public class TilePackEditorPanel extends PluginPanel {
         content.add(Box.createVerticalStrut(12));
         content.add(borderWidthLabel);
         content.add(Box.createVerticalStrut(6));
-        content.add(createSliderRow(borderWidthSlider, borderWidthSpinner));
+        content.add(createRow(borderWidthSlider, borderWidthSpinner));
 
         JLabel overrideOpacityModeLabel = new JLabel("Override Opacity Mode");
         overrideOpacityModeLabel.setFont(FontManager.getRunescapeFont());
@@ -184,7 +201,17 @@ public class TilePackEditorPanel extends PluginPanel {
         content.add(Box.createVerticalStrut(12));
         content.add(overrideOpacityLabel);
         content.add(Box.createVerticalStrut(6));
-        content.add(createSliderRow(overrideOpacitySlider, overrideOpacitySpinner));
+        content.add(createRow(overrideOpacitySlider, overrideOpacitySpinner));
+
+        setupCheckBox(showLabelsBox, SHOW_LABELS_TOOLTIP);
+        showLabelsBox.addActionListener(event -> showLabelsChanged());
+        content.add(Box.createVerticalStrut(12));
+        content.add(showLabelsBox);
+
+        setupCheckBox(drawTilesOnMinimapBox, DRAW_ON_MINIMAP_TOOLTIP);
+        drawTilesOnMinimapBox.addActionListener(event -> drawTilesOnMinimapChanged());
+        content.add(Box.createVerticalStrut(4));
+        content.add(drawTilesOnMinimapBox);
         add(content, BorderLayout.CENTER);
 
         //temporary while this is in development, as it will not all be released together.
@@ -224,15 +251,24 @@ public class TilePackEditorPanel extends PluginPanel {
         return spinner;
     }
 
-    /** A slider that fills the row with its number input on the right. */
-    private static JPanel createSliderRow(JSlider slider, JSpinner spinner) {
+    /** A row where the first component fills the space and the second sits on the right. */
+    private static JPanel createRow(JComponent fill, JComponent right) {
         JPanel row = new JPanel(new BorderLayout(6, 0));
         row.setOpaque(false);
         row.setAlignmentX(LEFT_ALIGNMENT);
-        row.add(slider, BorderLayout.CENTER);
-        row.add(spinner, BorderLayout.EAST);
+        row.add(fill, BorderLayout.CENTER);
+        row.add(right, BorderLayout.EAST);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
+    }
+
+    /** Styles a stand alone checkbox the same way as the rest of the panel. */
+    private static void setupCheckBox(JCheckBox checkBox, String tooltip) {
+        checkBox.setFont(FontManager.getRunescapeFont());
+        checkBox.setOpaque(false);
+        checkBox.setFocusable(false);
+        checkBox.setAlignmentX(LEFT_ALIGNMENT);
+        checkBox.setToolTipText(tooltip);
     }
 
     private static void setTooltip(String text, JComponent... components) {
@@ -254,6 +290,7 @@ public class TilePackEditorPanel extends PluginPanel {
         updatingField = true;
         try {
             titleField.setText(pack.packName == null ? "" : pack.packName);
+            overrideColorActiveBox.setSelected(resolveOverrideColorActive(pack));
             int fillOpacity = resolveFillOpacity(pack);
             fillOpacitySlider.setValue(fillOpacity);
             fillOpacitySpinner.setValue(fillOpacity);
@@ -264,6 +301,8 @@ public class TilePackEditorPanel extends PluginPanel {
             int overrideOpacity = resolveOverrideOpacity(pack);
             overrideOpacitySlider.setValue(overrideOpacity);
             overrideOpacitySpinner.setValue(overrideOpacity);
+            showLabelsBox.setSelected(resolveShowLabels(pack));
+            drawTilesOnMinimapBox.setSelected(resolveDrawTilesOnMinimap(pack));
         } finally {
             updatingField = false;
         }
@@ -278,14 +317,17 @@ public class TilePackEditorPanel extends PluginPanel {
         packId = null;
     }
 
+    /** The pack's own default color, or the plugin override color when it has none. */
     private Color resolveDefaultColor(TilePack pack) {
         if (pack.defaultColor != null) {
             return pack.defaultColor;
         }
-        if (config.overrideColorActive()) {
-            return config.overrideColor();
-        }
-        return Color.YELLOW;
+        return config.overrideColor();
+    }
+
+    /** The pack's own override color active when customized, otherwise the plugin config default. */
+    private boolean resolveOverrideColorActive(TilePack pack) {
+        return pack.overrideColorActive != null ? pack.overrideColorActive : config.overrideColorActive();
     }
 
     /** The pack's own fill opacity when customized, otherwise the plugin config default. */
@@ -316,6 +358,16 @@ public class TilePackEditorPanel extends PluginPanel {
         return Math.max(0, Math.min(MAX_OVERRIDE_OPACITY, overrideOpacity));
     }
 
+    /** The pack's own show labels when customized, otherwise the plugin config default. */
+    private boolean resolveShowLabels(TilePack pack) {
+        return pack.showLabels != null ? pack.showLabels : config.showLabels();
+    }
+
+    /** The pack's own draw tiles on minimap when customized, otherwise the plugin config default. */
+    private boolean resolveDrawTilesOnMinimap(TilePack pack) {
+        return pack.drawTilesOnMinimap != null ? pack.drawTilesOnMinimap : config.drawTilesOnMinimmap();
+    }
+
     // TODO: should probably move down into PreviewButton
     private void openColorPicker() {
         if (packId == null) {
@@ -342,9 +394,35 @@ public class TilePackEditorPanel extends PluginPanel {
                 }
                 tilePackManager.updatePackDefaultColor(selectedPackId, color);
                 defaultColorButton.setColor(color);
+                // The default color also draws existing tiles, so the drawn points need refreshing
+                pointManager.loadPoints();
             });
             colorPicker.setVisible(true);
         });
+    }
+
+    private void overrideColorActiveChanged() {
+        if (updatingField || packId == null) {
+            return;
+        }
+        overrideColorActiveSavePending = true;
+        flushPendingSettings();
+    }
+
+    private void showLabelsChanged() {
+        if (updatingField || packId == null) {
+            return;
+        }
+        showLabelsSavePending = true;
+        flushPendingSettings();
+    }
+
+    private void drawTilesOnMinimapChanged() {
+        if (updatingField || packId == null) {
+            return;
+        }
+        drawTilesOnMinimapSavePending = true;
+        flushPendingSettings();
     }
 
     private void fillOpacitySliderChanged() {
@@ -483,6 +561,13 @@ public class TilePackEditorPanel extends PluginPanel {
         TilePack pack = packId == null ? null : tilePackManager.getTilePacks().get(packId);
         boolean saved = false;
 
+        if (pack != null && overrideColorActiveSavePending) {
+            boolean overrideColorActive = overrideColorActiveBox.isSelected();
+            if (overrideColorActive != resolveOverrideColorActive(pack)) {
+                tilePackManager.updatePackOverrideColorActive(packId, overrideColorActive);
+                saved = true;
+            }
+        }
         if (pack != null && fillOpacitySavePending) {
             int fillOpacity = ((Number) fillOpacitySpinner.getValue()).intValue();
             if (fillOpacity != resolveFillOpacity(pack)) {
@@ -511,11 +596,28 @@ public class TilePackEditorPanel extends PluginPanel {
                 saved = true;
             }
         }
+        if (pack != null && showLabelsSavePending) {
+            boolean showLabels = showLabelsBox.isSelected();
+            if (showLabels != resolveShowLabels(pack)) {
+                tilePackManager.updatePackShowLabels(packId, showLabels);
+                saved = true;
+            }
+        }
+        if (pack != null && drawTilesOnMinimapSavePending) {
+            boolean drawTilesOnMinimap = drawTilesOnMinimapBox.isSelected();
+            if (drawTilesOnMinimap != resolveDrawTilesOnMinimap(pack)) {
+                tilePackManager.updatePackDrawTilesOnMinimap(packId, drawTilesOnMinimap);
+                saved = true;
+            }
+        }
 
+        overrideColorActiveSavePending = false;
         fillOpacitySavePending = false;
         borderWidthSavePending = false;
         overrideOpacityModeSavePending = false;
         overrideOpacitySavePending = false;
+        showLabelsSavePending = false;
+        drawTilesOnMinimapSavePending = false;
         if (saved) {
             pointManager.loadPoints();
         }
@@ -537,10 +639,13 @@ public class TilePackEditorPanel extends PluginPanel {
     public void cancelPendingTitle() {
         titleSavePending = false;
         saveTimer.stop();
+        overrideColorActiveSavePending = false;
         fillOpacitySavePending = false;
         borderWidthSavePending = false;
         overrideOpacityModeSavePending = false;
         overrideOpacitySavePending = false;
+        showLabelsSavePending = false;
+        drawTilesOnMinimapSavePending = false;
         settingsTimer.stop();
     }
 }

@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
@@ -60,7 +61,7 @@ public class PointManagerTest extends TilePacksTest
 	}
 
 	@Test
-	public void resolvesTileColorBeforePackDefaultAndYellowFallback()
+	public void resolvesTileColorBeforePackDefault()
 	{
 		TilePackManager tilePackManager = mock(TilePackManager.class);
 		TilePack pack = pack(1, "colors",
@@ -78,7 +79,7 @@ public class PointManagerTest extends TilePacksTest
 	}
 
 	@Test
-	public void resolvesMissingTileAndPackColorToYellow()
+	public void leavesColorNullWhenTileAndPackHaveNoColor()
 	{
 		TilePackManager tilePackManager = mock(TilePackManager.class);
 		TilePack pack = pack(1, "legacy", new GroundMarkerPoint(1, 2, 3, 0, null, null));
@@ -87,7 +88,8 @@ public class PointManagerTest extends TilePacksTest
 
 		PointManager pointManager = new PointManager(tilePackManager, null);
 
-		assertEquals(Color.YELLOW, pointManager.getActivePoints(1).get(0).getColor());
+		// The overlay resolves this to the config override color, which PointManager has no access to
+		assertNull(pointManager.getActivePoints(1).get(0).getColor());
 	}
 
 	@Test

@@ -201,19 +201,11 @@ public class TilePackEditingManager {
         return new GroundMarkerPoint(point.getRegionID(), point.getRegionX(), point.getRegionY(), point.getPlane(), null, null);
     }
 
+    /** New tiles use the pack's default color, or the plugin override color when the pack has none. */
     private Color resolveTileColor(TilePack pack) {
         if (pack.defaultColor != null) {
             return pack.defaultColor;
         }
-        if (config.overrideColorActive()) {
-            return config.overrideColor();
-        }
-        if (!pack.parsedPackTiles.isEmpty()) {
-            Color firstInPack = pack.parsedPackTiles.get(0).getColor();
-            if (firstInPack != null) {
-                return firstInPack;
-            }
-        }
-        return Color.YELLOW;
+        return config.overrideColor();
     }
 }

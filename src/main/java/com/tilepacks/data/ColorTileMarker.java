@@ -14,6 +14,7 @@ import java.awt.*;
 @Value
 public class ColorTileMarker {
     private WorldPoint worldPoint;
+    /** The tile's own color, or its pack's default color. Null when neither exists, so the config override color applies. */
     @Nullable
     private Color color;
     @Nullable
@@ -30,4 +31,16 @@ public class ColorTileMarker {
     /** The pack's own override opacity mode. Null means the pack has not customized it, so the config default applies. */
     @Nullable
     private OverrideOpacityMode overrideOpacityMode;
+    /** The pack's default color. Null means the pack has none, so the config override color applies. */
+    @Nullable
+    private Color defaultColor;
+    /** Whether the pack draws every tile in its default color. Null means not customized, so the config default applies. */
+    @Nullable
+    private Boolean overrideColorActive;
+    /** Whether the pack draws its tiles on the minimap. Null means not customized, so the config default applies. */
+    @Nullable
+    private Boolean drawTilesOnMinimap;
+    /** Whether the pack shows its tile labels. Null means not customized, so the config default applies. */
+    @Nullable
+    private Boolean showLabels;
 }

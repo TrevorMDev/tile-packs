@@ -1,28 +1,3 @@
-/*
- * Copyright (c) 2019, Benjamin <https://github.com/genetic-soybean>
- * Copyright (c) 2023, Trevor <https://github.com/TrevorMDev>
- * All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the documentation
- *    and/or other materials provided with the distribution.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
- * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
- * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
 package com.tilepacks.ui.overlay;
 
 import com.google.common.collect.Multimap;
@@ -64,27 +39,24 @@ public class GroundMarkerMinimapOverlay extends Overlay {
 
     @Override
     public Dimension render(Graphics2D graphics) {
-        if (!config.drawTilesOnMinimmap()) {
-            return null;
-        }
-
         final Multimap<WorldView, ColorTileMarker> points = pointManager.getPoints();
         if (points.isEmpty()) {
             return null;
         }
         for (WorldView worldView : points.keySet()) {
             for (final ColorTileMarker point : points.get(worldView)) {
+                // Each pack decides for itself, the config only supplies the default
+                if (!GroundMarkerOverlay.resolveDrawTilesOnMinimap(point.getDrawTilesOnMinimap(), config)) {
+                    continue;
+                }
+
                 WorldPoint worldPoint = point.getWorldPoint();
                 if (worldPoint.getPlane() != worldView.getPlane()) {
                     continue;
                 }
 
-                Color tileColor;
-                if (config.overrideColorActive()) {
-                    tileColor = config.overrideColor();
-                } else {
-                    tileColor = point.getColor();
-                }
+                Color tileColor = GroundMarkerOverlay.resolveTileColor(point.getColor(), point.getDefaultColor(),
+                        GroundMarkerOverlay.resolveOverrideColorActive(point.getOverrideColorActive(), config), config);
 
                 drawOnMinimap(graphics, worldView, worldPoint, tileColor);
             }

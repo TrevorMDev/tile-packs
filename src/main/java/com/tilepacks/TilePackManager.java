@@ -230,10 +230,13 @@ public class TilePackManager {
         override.packTiles = pack.packTiles;
         override.parsedPackTiles = pack.parsedPackTiles;
         override.defaultColor = pack.defaultColor;
+        override.overrideColorActive = pack.overrideColorActive;
         override.fillOpacity = pack.fillOpacity;
         override.borderWidth = pack.borderWidth;
         override.overrideOpacity = pack.overrideOpacity;
         override.overrideOpacityMode = pack.overrideOpacityMode;
+        override.drawTilesOnMinimap = pack.drawTilesOnMinimap;
+        override.showLabels = pack.showLabels;
         override.visible = pack.visible;
         override.hotkey = pack.hotkey;
 
@@ -262,6 +265,17 @@ public class TilePackManager {
             return;
         }
         pack.defaultColor = color;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
+    /** Saves whether the pack draws every tile in its default color */
+    public void updatePackOverrideColorActive(Integer packId, boolean overrideColorActive) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.overrideColorActive = overrideColorActive;
         savePack(pack);
         fullOverridePackIds.add(packId);
     }
@@ -310,6 +324,28 @@ public class TilePackManager {
         fullOverridePackIds.add(packId);
     }
 
+    /** Saves whether the pack draws its tiles on the minimap */
+    public void updatePackDrawTilesOnMinimap(Integer packId, boolean drawTilesOnMinimap) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.drawTilesOnMinimap = drawTilesOnMinimap;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
+    /** Saves whether the pack shows its tile labels */
+    public void updatePackShowLabels(Integer packId, boolean showLabels) {
+        TilePack pack = preparePackForEditing(packId);
+        if (pack == null) {
+            return;
+        }
+        pack.showLabels = showLabels;
+        savePack(pack);
+        fullOverridePackIds.add(packId);
+    }
+
     /** Saves tile JSON */
     public void updatePackTiles(Integer packId, List<GroundMarkerPoint> points) {
         TilePack pack = preparePackForEditing(packId);
@@ -336,8 +372,10 @@ public class TilePackManager {
 
     private boolean isFullPackRecord(TilePack pack) {
         return pack.packName != null || pack.link != null || pack.packTiles != null
-                || pack.defaultColor != null || pack.fillOpacity != null || pack.borderWidth != null
-                || pack.overrideOpacity != null || pack.overrideOpacityMode != null;
+                || pack.defaultColor != null || pack.overrideColorActive != null
+                || pack.fillOpacity != null || pack.borderWidth != null
+                || pack.overrideOpacity != null || pack.overrideOpacityMode != null
+                || pack.drawTilesOnMinimap != null || pack.showLabels != null;
     }
 
     public boolean isPackEnabled(Integer packId) {

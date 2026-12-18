@@ -229,6 +229,24 @@ public class TilePackEditingManagerTest extends TilePacksTest {
         assertEquals(Color.BLUE, f.savedTiles().get(0).getColor());
     }
 
+    @Test
+    public void newTilesUseTheOverrideColorEvenWhenOverrideColorIsNotActive() {
+        Fixture f = new Fixture("[]", new TestConfig(Color.MAGENTA));
+        f.editingManager.editPack(PACK_ID);
+
+        assertTrue(f.editingManager.toggleTile(PACK_ID, POINT_A));
+        assertEquals(Color.MAGENTA, f.savedTiles().get(0).getColor());
+    }
+
+    @Test
+    public void newTilesNoLongerTakeTheColorOfTheFirstTileInThePack() {
+        Fixture f = new Fixture(tile(0, Color.RED, null));
+        f.editingManager.editPack(PACK_ID);
+
+        assertTrue(f.editingManager.toggleTile(PACK_ID, POINT_B));
+        assertEquals(Color.YELLOW, f.savedTiles().get(1).getColor());
+    }
+
     // ------------------------------------------------------------------
     // Label prompt
     // ------------------------------------------------------------------

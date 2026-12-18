@@ -19,8 +19,8 @@ public interface TilePacksConfig extends Config {
 
     @ConfigItem(
             keyName = "showLabels",
-            name = "Show Labels",
-            description = "When checked, labels will render as defined in each pack"
+            name = "Default Show Labels",
+            description = "Default for packs: when checked, tile labels render as defined in each pack. Each pack can set its own in the pack editor"
     )
     default boolean showLabels() {
         return true;
@@ -28,8 +28,8 @@ public interface TilePacksConfig extends Config {
 
     @ConfigItem(
             keyName = "overrideColorActive",
-            name = "Override Color Active",
-            description = "When checked, all tiles will render as the selected color"
+            name = "Default Override Color Active",
+            description = "Default for packs: when checked, all tiles of a pack render in the pack's default color. Each pack can set its own in the pack editor"
     )
     default boolean overrideColorActive() {
         return false;
@@ -38,8 +38,8 @@ public interface TilePacksConfig extends Config {
     @Alpha
     @ConfigItem(
             keyName = "overrideColor",
-            name = "Override Color",
-            description = "If Use Override Color is checked, all tiles will be this color."
+            name = "Default Override Color",
+            description = "Color used for packs that have no default color of their own: for new tiles, tiles without a color, and packs with override color active"
     )
     default Color overrideColor() {
         return Color.YELLOW;
@@ -47,8 +47,8 @@ public interface TilePacksConfig extends Config {
 
     @ConfigItem(
             keyName = "drawTilesOnMinimmap",
-            name = "Draw tiles on minimap",
-            description = "Configures whether tile packs tiles should be drawn on minimap"
+            name = "Default Draw Tiles on Minimap",
+            description = "Default for packs: whether tiles are drawn on the minimap. Each pack can set its own in the pack editor"
     )
     default boolean drawTilesOnMinimmap() {
         return false;

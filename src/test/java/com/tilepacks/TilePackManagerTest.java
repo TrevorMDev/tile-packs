@@ -496,6 +496,143 @@ public class TilePackManagerTest extends TilePacksTest {
     }
 
     @Test
+    public void overrideColorActiveIsSavedReloadedAndFalseIsNotTheSameAsNotCustomized() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        values.put("pack_10005", "{\"id\":10005,\"packName\":\"Legacy\",\"packTiles\":\"[]\"}");
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertNull(manager.getTilePacks().get(10005).overrideColorActive);
+        manager.updatePackOverrideColorActive(10005, false);
+
+        assertTrue(values.get("pack_10005").contains("\"overrideColorActive\":false"));
+        TilePack saved = gson.fromJson(values.get("pack_10005"), TilePack.class);
+        assertEquals(Boolean.FALSE, saved.overrideColorActive);
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(10005);
+        assertEquals(Boolean.FALSE, reloaded.overrideColorActive);
+    }
+
+    @Test
+    public void bundledOverrideColorActiveUpdateCreatesFullSameIdOverrideAndFullUpdatesRetainIt() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+        TilePack bundled = manager.getTilePacks().get(1);
+
+        manager.updatePackOverrideColorActive(1, true);
+
+        TilePack override = gson.fromJson(values.get("pack_1"), TilePack.class);
+        assertEquals(Integer.valueOf(1), override.id);
+        assertEquals(bundled.packName, override.packName);
+        assertEquals(bundled.packTiles, override.packTiles);
+        assertEquals(Boolean.TRUE, override.overrideColorActive);
+        override.visible = false;
+        manager.updatePack(override);
+        assertEquals(Boolean.TRUE, gson.fromJson(values.get("pack_1"), TilePack.class).overrideColorActive);
+
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(1);
+        assertEquals(Boolean.TRUE, reloaded.overrideColorActive);
+        assertEquals(bundled.packTiles, reloaded.packTiles);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
+    public void overrideColorActiveAloneIdentifiesSavedBundledFullRecord() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        TilePack savedRecord = new TilePack();
+        savedRecord.id = 1;
+        savedRecord.visible = false;
+        savedRecord.overrideColorActive = true;
+        values.put("pack_1", gson.toJson(savedRecord));
+        stubConfiguration(configManager, values);
+
+        TilePackManager manager = new TilePackManager(gson, configManager);
+        TilePack loadedPack = manager.getTilePacks().get(1);
+
+        assertEquals(Boolean.TRUE, loadedPack.overrideColorActive);
+        assertFalse(loadedPack.visible);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
+    public void showLabelsAndDrawTilesOnMinimapAreSavedReloadedAndFalseIsNotTheSameAsNotCustomized() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        values.put("pack_10005", "{\"id\":10005,\"packName\":\"Legacy\",\"packTiles\":\"[]\"}");
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertNull(manager.getTilePacks().get(10005).showLabels);
+        assertNull(manager.getTilePacks().get(10005).drawTilesOnMinimap);
+        manager.updatePackShowLabels(10005, false);
+        manager.updatePackDrawTilesOnMinimap(10005, true);
+
+        assertTrue(values.get("pack_10005").contains("\"showLabels\":false"));
+        assertTrue(values.get("pack_10005").contains("\"drawTilesOnMinimap\":true"));
+        TilePack saved = gson.fromJson(values.get("pack_10005"), TilePack.class);
+        assertEquals(Boolean.FALSE, saved.showLabels);
+        assertEquals(Boolean.TRUE, saved.drawTilesOnMinimap);
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(10005);
+        assertEquals(Boolean.FALSE, reloaded.showLabels);
+        assertEquals(Boolean.TRUE, reloaded.drawTilesOnMinimap);
+    }
+
+    @Test
+    public void bundledShowLabelsAndDrawTilesOnMinimapCreateFullSameIdOverrideAndFullUpdatesRetainThem() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager);
+        TilePack bundled = manager.getTilePacks().get(1);
+
+        manager.updatePackShowLabels(1, false);
+        manager.updatePackDrawTilesOnMinimap(1, true);
+
+        TilePack override = gson.fromJson(values.get("pack_1"), TilePack.class);
+        assertEquals(Integer.valueOf(1), override.id);
+        assertEquals(bundled.packName, override.packName);
+        assertEquals(bundled.packTiles, override.packTiles);
+        assertEquals(Boolean.FALSE, override.showLabels);
+        assertEquals(Boolean.TRUE, override.drawTilesOnMinimap);
+        override.visible = false;
+        manager.updatePack(override);
+        TilePack afterUpdate = gson.fromJson(values.get("pack_1"), TilePack.class);
+        assertEquals(Boolean.FALSE, afterUpdate.showLabels);
+        assertEquals(Boolean.TRUE, afterUpdate.drawTilesOnMinimap);
+
+        TilePack reloaded = new TilePackManager(gson, configManager).getTilePacks().get(1);
+        assertEquals(Boolean.FALSE, reloaded.showLabels);
+        assertEquals(Boolean.TRUE, reloaded.drawTilesOnMinimap);
+        assertEquals(bundled.packTiles, reloaded.packTiles);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+    }
+
+    @Test
+    public void showLabelsAndDrawTilesOnMinimapEachIdentifySavedBundledFullRecords() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        TilePack labelsRecord = new TilePack();
+        labelsRecord.id = 1;
+        labelsRecord.showLabels = false;
+        values.put("pack_1", gson.toJson(labelsRecord));
+        TilePack minimapRecord = new TilePack();
+        minimapRecord.id = 2;
+        minimapRecord.drawTilesOnMinimap = true;
+        values.put("pack_2", gson.toJson(minimapRecord));
+        stubConfiguration(configManager, values);
+
+        TilePackManager manager = new TilePackManager(gson, configManager);
+
+        assertEquals(Boolean.FALSE, manager.getTilePacks().get(1).showLabels);
+        assertEquals(Boolean.TRUE, manager.getTilePacks().get(2).drawTilesOnMinimap);
+        assertTrue(manager.getFullOverridePackIds().contains(1));
+        assertTrue(manager.getFullOverridePackIds().contains(2));
+    }
+
+    @Test
     public void creatingEmptyPackStoresEmptyArrayAndEnablesIt() {
         ConfigManager configManager = mockConfigManager();
         Map<String, String> values = new HashMap<>();

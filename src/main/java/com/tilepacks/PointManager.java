@@ -122,11 +122,10 @@ public class PointManager {
                 }
                 for (GroundMarkerPoint marker : markers)
                 {
+                    // Stays null when the tile and the pack have no color, the overlay then uses the config override color
                     Color markerColor = marker.getColor();
                     if (markerColor == null) {
-                        markerColor = pack.getValue().defaultColor == null
-                                ? Color.YELLOW
-                                : pack.getValue().defaultColor;
+                        markerColor = pack.getValue().defaultColor;
                     }
                     GroundMarkerPoint resolvedMarker = new GroundMarkerPoint(
                             marker.getRegionId(), marker.getRegionX(), marker.getRegionY(), marker.getZ(),
@@ -159,7 +158,8 @@ public class PointManager {
             for (WorldPoint localWorldPoint : WorldPoint.toLocalInstance(wv, worldPoint))
             {
                 markers.add(new ColorTileMarker(localWorldPoint, point.getColor(), point.getLabel(),
-                        pack.fillOpacity, pack.borderWidth, pack.overrideOpacity, pack.overrideOpacityMode));
+                        pack.fillOpacity, pack.borderWidth, pack.overrideOpacity, pack.overrideOpacityMode,
+                        pack.defaultColor, pack.overrideColorActive, pack.drawTilesOnMinimap, pack.showLabels));
             }
         }
         return markers;
