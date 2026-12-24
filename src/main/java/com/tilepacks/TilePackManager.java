@@ -42,20 +42,22 @@ public class TilePackManager {
     }.getType();
 
     @NonFinal
-    private Map<Integer, TilePack> tilePacks = new HashMap<Integer, TilePack>();
+    Map<Integer, TilePack> tilePacks = new HashMap<Integer, TilePack>();
     @NonFinal
-    private List<Integer> enabledPacks = new ArrayList<Integer>();
+    List<Integer> enabledPacks = new ArrayList<Integer>();
     //These are the default packs that the user has edited, which makes a clone of the default.
     @NonFinal
-    private Set<Integer> fullOverridePackIds = new HashSet<Integer>();
+    Set<Integer> fullOverridePackIds = new HashSet<Integer>();
 
-    private final Gson gson;
-    private final ConfigManager configManager;
+    Gson gson;
+    ConfigManager configManager;
+    TilePacksConfig config;
 
     @Inject
-    TilePackManager(Gson gson, ConfigManager configManager) {
+    TilePackManager(Gson gson, ConfigManager configManager, TilePacksConfig config) {
         this.gson = gson;
         this.configManager = configManager;
+        this.config = config;
 
         this.loadEnabledPacks();
         this.loadPacks();
@@ -70,7 +72,7 @@ public class TilePackManager {
             Map<Integer, TilePack> parsed = gson.fromJson(data, type);
             for (TilePack savedPack : loadSavedPacks().values()) {
                 TilePack resourcePack = parsed.get(savedPack.id);
-                if (isFullPackRecord(savedPack)) {
+                if (savedPack.isFullRecord()) {
                     parsed.put(savedPack.id, savedPack);
                     fullOverridePackIds.add(savedPack.id);
                 } else if (resourcePack != null) {
@@ -182,13 +184,14 @@ public class TilePackManager {
     }
 
     /**
-     * saves a custom pack to the users config
+     * saves a custom pack to the users config, with the current plugin config defaults saved into it
      * @return the ID of the new pack
      */
     public Integer addCustomPack(String name, String tiles) {
         Integer customId = loadCustomId() + 1;
         TilePack pack = new TilePack(customId, name, tiles);
         pack.parsedPackTiles = parseTiles(tiles);
+        pack.fillMissingSettings(config);
         savePack(pack);
         configManager.setConfiguration(CONFIG_GROUP, CUSTOM_ID, customId);
 
@@ -214,15 +217,33 @@ public class TilePackManager {
     }
 
     /**
-     * Returns the manager-owned pack and creates a full saved override the first time a bundled
-     * pack is opened for editing.
+     * Returns the manager-owned pack, creating a full saved override the first time a bundled pack is opened
+     * for editing. Any setting the pack does not have yet is filled from the current plugin config defaults and
+     * saved, so later changes to those defaults do not change the pack.
      */
     public TilePack preparePackForEditing(Integer packId) {
         TilePack pack = tilePacks.get(packId);
-        if (pack == null || packId >= 10000 || fullOverridePackIds.contains(packId)) {
-            return pack;
+        if (pack == null) {
+            return null;
         }
 
+        boolean newOverride = packId < 10000 && !fullOverridePackIds.contains(packId);
+        if (newOverride) {
+            pack = copyAsFullOverride(pack);
+        }
+
+        boolean filled = pack.fillMissingSettings(config);
+        if (newOverride || filled) {
+            savePack(pack);
+        }
+        if (newOverride) {
+            tilePacks.put(packId, pack);
+            fullOverridePackIds.add(packId);
+        }
+        return pack;
+    }
+
+    private TilePack copyAsFullOverride(TilePack pack) { // TODO this looks like a duplicate of pack.fillMissingSettings, we should combine and only keep 1.
         TilePack override = new TilePack();
         override.id = pack.id;
         override.packName = pack.packName;
@@ -239,10 +260,6 @@ public class TilePackManager {
         override.showLabels = pack.showLabels;
         override.visible = pack.visible;
         override.hotkey = pack.hotkey;
-
-        savePack(override);
-        tilePacks.put(packId, override);
-        fullOverridePackIds.add(packId);
         return override;
     }
 
@@ -280,8 +297,8 @@ public class TilePackManager {
         fullOverridePackIds.add(packId);
     }
 
-    /** Saves the per-pack fill opacity (0-255). Null clears it so the pack follows the plugin config default again. */
-    public void updatePackFillOpacity(Integer packId, @Nullable Integer fillOpacity) {
+    /** Saves the per-pack fill opacity (0-255) */
+    public void updatePackFillOpacity(Integer packId, int fillOpacity) {
         TilePack pack = preparePackForEditing(packId);
         if (pack == null) {
             return;
@@ -368,14 +385,6 @@ public class TilePackManager {
         }
         pack.hotkey = hotkey;
         updatePack(pack);
-    }
-
-    private boolean isFullPackRecord(TilePack pack) {
-        return pack.packName != null || pack.link != null || pack.packTiles != null
-                || pack.defaultColor != null || pack.overrideColorActive != null
-                || pack.fillOpacity != null || pack.borderWidth != null
-                || pack.overrideOpacity != null || pack.overrideOpacityMode != null
-                || pack.drawTilesOnMinimap != null || pack.showLabels != null;
     }
 
     public boolean isPackEnabled(Integer packId) {

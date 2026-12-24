@@ -14,6 +14,7 @@ import javax.inject.Inject;
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,18 +31,20 @@ public class TilePackMigrations {
     private static final String OVERRIDE_OPACITY_ACTIVE = "overrideOpacityActive";
     private static final String OVERRIDE_OPACITY_MODE = "overrideOpacityMode";
     // More for reference than actual use.
-    private static final int CURRENT_VERSION = 4;
+    private static final int CURRENT_VERSION = 5;
 
     private final Gson gson;
     private final ConfigManager configManager;
     private final ChatMessageManager chatMessageManager;
+    private final TilePacksConfig config;
 
     @Inject
     TilePackMigrations(Gson gson, ConfigManager configManager,
-                       ChatMessageManager chatMessageManager) {
+                       ChatMessageManager chatMessageManager, TilePacksConfig config) {
         this.gson = gson;
         this.configManager = configManager;
         this.chatMessageManager = chatMessageManager;
+        this.config = config;
     }
 
     void migrateToLatest() {
@@ -58,6 +61,10 @@ public class TilePackMigrations {
         if (version < 4) {
             migrateV3ToV4();
             saveVersion(4);
+        }
+        if (version < 5) {
+            migrateV4ToV5();
+            saveVersion(5);
         }
     }
 
@@ -173,5 +180,64 @@ public class TilePackMigrations {
         }
 
         configManager.unsetConfiguration(USER_CONFIG_GROUP, OVERRIDE_OPACITY_ACTIVE);
+    }
+
+    /**
+     * Per pack settings used to follow the plugin config live until a pack was edited. Every saved full pack record
+     * (custom packs and edited bundled packs) gets the current plugin defaults for the settings it does not have, so
+     * changing the plugin defaults later does not change those packs. Settings a pack already has are kept, and
+     * the light records of unedited bundled packs are left alone.
+     * The new records are saved and read back, and the original records are restored if anything fails.
+     */
+    private void migrateV4ToV5() {
+        String wholePrefix = ConfigManager.getWholeKey(CONFIG_GROUP, null, PACK_PREFIX);
+        Map<String, String> originals = new LinkedHashMap<>();
+        Map<String, TilePack> backfilled = new LinkedHashMap<>();
+
+        for (String wholeKey : configManager.getConfigurationKeys(wholePrefix)) {
+            String idText = wholeKey.substring(wholePrefix.length());
+            String key = PACK_PREFIX + idText;
+            try {
+                Integer.valueOf(idText);
+                String json = configManager.getConfiguration(CONFIG_GROUP, key);
+                TilePack pack = gson.fromJson(json, TilePack.class);
+                if (pack != null && pack.isFullRecord() && pack.fillMissingSettings(config)) {
+                    originals.put(key, json);
+                    backfilled.put(key, pack);
+                }
+            } catch (RuntimeException e) {
+                // Unreadable records are ignored when packs load too, so there is nothing to backfill
+                log.warn("Skipping unreadable tile pack config {} while backfilling settings", wholeKey, e);
+            }
+        }
+
+        try {
+            for (Map.Entry<String, TilePack> entry : backfilled.entrySet()) {
+                configManager.setConfiguration(CONFIG_GROUP, entry.getKey(), gson.toJson(entry.getValue()));
+            }
+            verifyBackfilledPacks(backfilled);
+        } catch (RuntimeException e) {
+            restorePacks(originals);
+            throw e;
+        }
+    }
+
+    private void verifyBackfilledPacks(Map<String, TilePack> backfilled) {
+        for (Map.Entry<String, TilePack> entry : backfilled.entrySet()) {
+            String saved = configManager.getConfiguration(CONFIG_GROUP, entry.getKey());
+            if (!gson.toJson(entry.getValue()).equals(saved)) {
+                throw new IllegalStateException("Saved tile pack config is invalid for " + entry.getKey());
+            }
+        }
+    }
+
+    private void restorePacks(Map<String, String> originals) {
+        for (Map.Entry<String, String> entry : originals.entrySet()) {
+            try {
+                configManager.setConfiguration(CONFIG_GROUP, entry.getKey(), entry.getValue());
+            } catch (RuntimeException e) {
+                log.error("Unable to restore tile pack config {}", entry.getKey(), e);
+            }
+        }
     }
 }

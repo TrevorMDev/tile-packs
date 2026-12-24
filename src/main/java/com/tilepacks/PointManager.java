@@ -29,13 +29,13 @@ public class PointManager {
 
     @Getter
     @NonFinal
-    private volatile ImmutableListMultimap<WorldView, ColorTileMarker> points = ImmutableListMultimap.of();
+    volatile ImmutableListMultimap<WorldView, ColorTileMarker> points = ImmutableListMultimap.of();
 
     @NonFinal
-    private Map<Integer, ActiveRegionPoints> activePointsByRegion;
+    Map<Integer, ActiveRegionPoints> activePointsByRegion;
 
-    private final TilePackManager tilePackManager;
-    private final Client client;
+    TilePackManager tilePackManager;
+    Client client;
 
     @Inject
     PointManager(TilePackManager tilePackManager, Client client) {

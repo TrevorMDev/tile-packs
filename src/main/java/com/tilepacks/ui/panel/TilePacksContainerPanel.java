@@ -48,13 +48,12 @@ public class TilePacksContainerPanel extends PluginPanel {
     /** Prepares the manager-owned record before displaying it for editing. */
     public void editPack(Integer packId) {
         flushPendingTitle();
-        TilePack pack = tilePackManager.preparePackForEditing(packId);
+        TilePack pack = tilePackEditingManager.openPack(packId);
         if (pack == null) {
             return;
         }
 
         editorPanel.setPack(pack);
-        tilePackEditingManager.editPack(packId);
         showPanel(editorPanel);
     }
 

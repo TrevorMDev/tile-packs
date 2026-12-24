@@ -71,7 +71,7 @@ public class TilePacksPlugin extends Plugin {
     @Override
     protected void startUp() throws Exception {
         try {
-            new TilePackMigrations(gson, configManager, chatMessageManager).migrateToLatest();
+            new TilePackMigrations(gson, configManager, chatMessageManager, config).migrateToLatest();
         } catch (Exception e) {
             log.error("Unable to migrate Tile Packs configuration", e);
             chatMessageManager.queue(QueuedMessage.builder()
@@ -81,7 +81,7 @@ public class TilePacksPlugin extends Plugin {
             return;
         }
 
-        tilePackManager = new TilePackManager(gson, configManager);
+        tilePackManager = new TilePackManager(gson, configManager, config);
         pointManager = new PointManager(tilePackManager, client);
         tilePackEditingManager = new TilePackEditingManager(client, tilePackManager, pointManager, config, chatboxPanelManager, clientThread);
         filterManager = new FilterManager(configManager);
@@ -135,14 +135,12 @@ public class TilePacksPlugin extends Plugin {
     @Subscribe
     public void onConfigChanged(final ConfigChanged event) {
         if (event.getGroup().equals(TilePacksConfig.GROUP)) {
-            switch (event.getKey()) {
-                case "hidePlugin":
-                    if (config.hidePlugin()) {
-                        clientToolbar.removeNavigation(navButton);
-                    } else {
-                        clientToolbar.addNavigation(navButton);
-                    }
-                    break;
+            if (event.getKey().equals("hidePlugin")) {
+                if (config.hidePlugin()) {
+                    clientToolbar.removeNavigation(navButton);
+                } else {
+                    clientToolbar.addNavigation(navButton);
+                }
             }
         }
     }
@@ -155,7 +153,14 @@ public class TilePacksPlugin extends Plugin {
         } else if (tilePackEditingManager != null) {
             tilePackEditingManager.stopEditing();
         }
-        pointManager.loadPoints();
+        try {
+            //Restart the plugin so it reads all data from disk.
+            shutDown();
+            startUp();
+        }
+        catch(Exception e) {
+            log.debug("Failed to restart Tile Packs plugin on profile change");
+        }
     }
 
     @Subscribe

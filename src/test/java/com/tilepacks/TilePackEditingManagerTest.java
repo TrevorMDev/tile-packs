@@ -64,12 +64,13 @@ public class TilePackEditingManagerTest extends TilePacksTest {
         ConfigManager configManager = mock(ConfigManager.class);
         Map<String, String> values = new HashMap<>();
         stubConfiguration(configManager, values);
-        TilePackManager tilePackManager = new TilePackManager(gson, configManager);
+        TilePacksConfig config = new TestConfig(Color.YELLOW);
+        TilePackManager tilePackManager = new TilePackManager(gson, configManager, config);
         tilePackManager.addCustomPack("Tiles", "[]");
         ChatboxPanelManager chatboxPanelManager = mock(ChatboxPanelManager.class);
         ClientThread clientThread = mock(ClientThread.class);
         TilePackEditingManager editingManager = new TilePackEditingManager(
-                mock(Client.class), tilePackManager, mock(PointManager.class), new TestConfig(Color.YELLOW), chatboxPanelManager, clientThread);
+                mock(Client.class), tilePackManager, mock(PointManager.class), config, chatboxPanelManager, clientThread);
         WorldPoint point = new WorldPoint(3200, 3229, 2);
 
         assertFalse(editingManager.toggleTile(10000, point));
@@ -405,7 +406,7 @@ public class TilePackEditingManagerTest extends TilePacksTest {
             ConfigManager configManager = mock(ConfigManager.class);
             stubConfiguration(configManager, values);
             values.put("pack_" + PACK_ID, gson.toJson(new TilePack(PACK_ID, "Tiles", packTilesJson)));
-            tilePackManager = new TilePackManager(gson, configManager);
+            tilePackManager = new TilePackManager(gson, configManager, config);
             editingManager = new TilePackEditingManager(client, tilePackManager, pointManager,
                     config, chatboxPanelManager, clientThread);
         }

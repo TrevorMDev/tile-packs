@@ -8,39 +8,46 @@ import javax.annotation.Nullable;
 import java.awt.*;
 
 /**
- * Used to denote marked tiles and their colors.
+ * This is the data for a specific tile.
  * Note: This is not used for serialization of ground markers; see {@link GroundMarkerPoint}
  */
 @Value
 public class ColorTileMarker {
-    private WorldPoint worldPoint;
-    /** The tile's own color, or its pack's default color. Null when neither exists, so the config override color applies. */
+    /** A map wide coordinate, with no region attached */
+    WorldPoint worldPoint;
+    /** The tile's color */
     @Nullable
-    private Color color;
+    Color color;
+    /** The tile's label */
     @Nullable
-    private String label;
-    /** The pack's own fill alpha (0-255). Null means the pack has not customized it, so the config default applies. */
+    String label;
+
+    /* The values below here are not yet persisted per tile, but are instead populated from the pack or plugin defaults.
+    * In a future update the values may be different per tile within a given pack.
+    */
+
+    /** The tile's fill alpha (0-255).*/
     @Nullable
-    private Integer fillOpacity;
-    /** The pack's own border width in pixels. Null means the pack has not customized it, so the config default applies. */
+    Integer fillOpacity;
+    /** The tile's border width in pixels. */
     @Nullable
-    private Double borderWidth;
-    /** The pack's own override opacity (0-100). Null means the pack has not customized it, so the config default applies. */
+    Double borderWidth;
+    /** The tile's override opacity (0-100). */
     @Nullable
-    private Integer overrideOpacity;
-    /** The pack's own override opacity mode. Null means the pack has not customized it, so the config default applies. */
+    Integer overrideOpacity;
+    /** The tile's override opacity mode. */
     @Nullable
-    private OverrideOpacityMode overrideOpacityMode;
-    /** The pack's default color. Null means the pack has none, so the config override color applies. */
+    OverrideOpacityMode overrideOpacityMode;
+    /** The tile's default color.  */
     @Nullable
-    private Color defaultColor;
+    Color defaultColor; //TODO this shouldn't exist, default color should be a pack only concept.
     /** Whether the pack draws every tile in its default color. Null means not customized, so the config default applies. */
     @Nullable
-    private Boolean overrideColorActive;
+    Boolean overrideColorActive; //TODO this shouldn't exist, this is a pack only concept. If this is checked at the pack level, the color variable here is simply unused.
     /** Whether the pack draws its tiles on the minimap. Null means not customized, so the config default applies. */
     @Nullable
-    private Boolean drawTilesOnMinimap;
+    Boolean drawTilesOnMinimap; //TODO this can exist here, as it is plausible we will add a per tile setting for this. But it's name is wrong.
     /** Whether the pack shows its tile labels. Null means not customized, so the config default applies. */
     @Nullable
-    private Boolean showLabels;
+    Boolean showLabels; //TODO this shouldn't exist, pack only concept.
 }

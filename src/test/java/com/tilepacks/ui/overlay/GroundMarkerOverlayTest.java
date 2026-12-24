@@ -106,6 +106,20 @@ public class GroundMarkerOverlayTest {
     }
 
     @Test
+    public void fillOpacityIsClampedToTheValidAlphaRange() {
+        TilePacksConfig outOfRange = new TilePacksConfig() {
+            @Override
+            public int fillOpacity() {
+                return 999;
+            }
+        };
+
+        assertEquals(255, GroundMarkerOverlay.resolveFillOpacity(null, outOfRange));
+        assertEquals(255, GroundMarkerOverlay.resolveFillOpacity(300, config(OverrideOpacityMode.OFF, 100)));
+        assertEquals(0, GroundMarkerOverlay.resolveFillOpacity(-5, config(OverrideOpacityMode.OFF, 100)));
+    }
+
+    @Test
     public void borderWidthUsesTheConfigDefaultWhenThePackHasNone() {
         assertEquals(2.0, GroundMarkerOverlay.resolveBorderWidth(null, config(OverrideOpacityMode.OFF, 100)), 0.0);
     }
@@ -121,6 +135,20 @@ public class GroundMarkerOverlayTest {
     }
 
     @Test
+    public void borderWidthIsClampedToTheRangeTheEditorAllows() {
+        TilePacksConfig outOfRange = new TilePacksConfig() {
+            @Override
+            public double borderWidth() {
+                return 50;
+            }
+        };
+
+        assertEquals(10.0, GroundMarkerOverlay.resolveBorderWidth(null, outOfRange), 0.0);
+        assertEquals(10.0, GroundMarkerOverlay.resolveBorderWidth(25.0, config(OverrideOpacityMode.OFF, 100)), 0.0);
+        assertEquals(0.0, GroundMarkerOverlay.resolveBorderWidth(-1.0, config(OverrideOpacityMode.OFF, 100)), 0.0);
+    }
+
+    @Test
     public void overrideOpacityUsesTheConfigDefaultWhenThePackHasNone() {
         assertEquals(30, GroundMarkerOverlay.resolveOverrideOpacity(null, config(OverrideOpacityMode.ALL, 30)));
     }
@@ -133,6 +161,16 @@ public class GroundMarkerOverlayTest {
     @Test
     public void overrideOpacityOfZeroIsACustomizedValueNotAMissingOne() {
         assertEquals(0, GroundMarkerOverlay.resolveOverrideOpacity(0, config(OverrideOpacityMode.ALL, 30)));
+    }
+
+    @Test
+    public void overrideOpacityIsClampedSoTheAlphaIsAlwaysValid() {
+        assertEquals(100, GroundMarkerOverlay.resolveOverrideOpacity(250, config(OverrideOpacityMode.ALL, 30)));
+        assertEquals(100, GroundMarkerOverlay.resolveOverrideOpacity(null, config(OverrideOpacityMode.ALL, 500)));
+        assertEquals(0, GroundMarkerOverlay.resolveOverrideOpacity(-3, config(OverrideOpacityMode.ALL, 30)));
+
+        int clamped = GroundMarkerOverlay.resolveOverrideOpacity(250, config(OverrideOpacityMode.ALL, 30));
+        assertEquals(255, GroundMarkerOverlay.applyOverrideOpacity(OPAQUE, OverrideOpacityMode.ALL, clamped).getAlpha());
     }
 
     @Test

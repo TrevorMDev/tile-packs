@@ -19,7 +19,7 @@ import javax.swing.border.MatteBorder;
 import java.awt.*;
 
 @Slf4j
-/**
+/*
  * UI container for the TilePack and its controls
  * One exists for each TilePack
  *

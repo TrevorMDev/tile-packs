@@ -110,6 +110,8 @@ public class GroundMarkerOverlay extends Overlay {
         }
     }
 
+    //TODO the functions below this line should be extracted to another file. This file should be focused on drawing only, and told what values to draw.
+
     /**
      * Returns whether a pack shows its tile labels. A pack that has customized it wins, otherwise the plugin config default is used.
      * Package private and static so it can be unit tested without a client.
@@ -149,27 +151,33 @@ public class GroundMarkerOverlay extends Overlay {
     }
 
     /**
-     * Returns the fill alpha for a tile. A pack that has customized its fill opacity wins, otherwise the plugin config default is used.
+     * Returns the fill alpha (0-255) for a tile. A pack that has customized its fill opacity wins, otherwise the plugin config default is used.
+     * The value is clamped so a bad saved or config value can never make the Color constructor throw.
      * Package private and static so it can be unit tested without a client.
      */
     static int resolveFillOpacity(@Nullable Integer packFillOpacity, TilePacksConfig config) {
-        return packFillOpacity != null ? packFillOpacity : config.fillOpacity();
+        int fillOpacity = packFillOpacity != null ? packFillOpacity : config.fillOpacity();
+        return Math.max(0, Math.min(TilePacksConfig.MAX_FILL_OPACITY, fillOpacity));
     }
 
     /**
      * Returns the border width for a tile. A pack that has customized its border width wins, otherwise the plugin config default is used.
+     * The value is clamped to the range the pack editor allows, because @Range does not apply to double config items.
      * Package private and static so it can be unit tested without a client.
      */
     static double resolveBorderWidth(@Nullable Double packBorderWidth, TilePacksConfig config) {
-        return packBorderWidth != null ? packBorderWidth : config.borderWidth();
+        double borderWidth = packBorderWidth != null ? packBorderWidth : config.borderWidth();
+        return Math.max(0, Math.min(TilePacksConfig.MAX_BORDER_WIDTH, borderWidth));
     }
 
     /**
      * Returns the override opacity (0-100) for a tile. A pack that has customized it wins, otherwise the plugin config default is used.
+     * The value is clamped so a bad saved or config value can never produce an invalid alpha.
      * Package private and static so it can be unit tested without a client.
      */
     static int resolveOverrideOpacity(@Nullable Integer packOverrideOpacity, TilePacksConfig config) {
-        return packOverrideOpacity != null ? packOverrideOpacity : config.overrideOpacity();
+        int overrideOpacity = packOverrideOpacity != null ? packOverrideOpacity : config.overrideOpacity();
+        return Math.max(0, Math.min(TilePacksConfig.MAX_OVERRIDE_OPACITY, overrideOpacity));
     }
 
     /**

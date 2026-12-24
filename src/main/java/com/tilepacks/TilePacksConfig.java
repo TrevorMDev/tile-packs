@@ -8,6 +8,12 @@ import java.awt.*;
 public interface TilePacksConfig extends Config {
     String GROUP = "tilepacks";
 
+    // Upper bounds shared by the config, the pack editor and the overlay so a value is valid in all three.
+    int MAX_FILL_OPACITY = 255;
+    // @Range only applies to int items (the config panel ignores it for double), so the editor and overlay enforce this one.
+    double MAX_BORDER_WIDTH = 10;
+    int MAX_OVERRIDE_OPACITY = 100;
+
     @ConfigItem(
             keyName = "hidePlugin",
             name = "Hide on toolbar",
@@ -57,22 +63,23 @@ public interface TilePacksConfig extends Config {
     @ConfigItem(
             keyName = "borderWidth",
             name = "Default Border Width",
-            description = "Default width of the marked tile border. Each pack can set its own in the pack editor"
+            description = "Default width of the marked tile border (0-10). Each pack can set its own in the pack editor"
     )
     default double borderWidth() {
         return 2;
     }
 
+    @Range(min = 0, max = MAX_FILL_OPACITY)
     @ConfigItem(
             keyName = "fillOpacity",
             name = "Default Fill Opacity",
-            description = "Default opacity of the tile fill color. Each pack can set its own in the pack editor"
+            description = "Default opacity of the tile fill color (0-255). Each pack can set its own in the pack editor"
     )
     default int fillOpacity() {
         return 50;
     }
 
-    @Range(min = 0, max = 100)
+    @Range(min = 0, max = MAX_OVERRIDE_OPACITY)
     @ConfigItem(
             keyName = "overrideOpacity",
             name = "Default Override Opacity",

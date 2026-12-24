@@ -2,6 +2,7 @@ package com.tilepacks;
 
 import com.tilepacks.data.GroundMarkerPoint;
 import com.tilepacks.data.TilePack;
+import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.KeyCode;
 import net.runelite.api.MenuAction;
@@ -14,12 +15,8 @@ import net.runelite.client.game.chatbox.ChatboxPanelManager;
 
 import javax.inject.Inject;
 import java.awt.Color;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /** Handles pack scoped scene tile editing. */
@@ -31,6 +28,7 @@ public class TilePackEditingManager {
     private final ChatboxPanelManager chatboxPanelManager;
     private final ClientThread clientThread;
 
+    @Getter
     private volatile Integer editingPackId;
 
     @Inject
@@ -45,6 +43,22 @@ public class TilePackEditingManager {
         this.clientThread = clientThread;
     }
 
+    /**
+     * Opens a pack for editing. Preparing it can save defaults into the pack, and the drawn tiles hold a copy of
+     * the pack's settings, so the points are reloaded before editing starts.
+     *
+     * @return the prepared pack, or null when there is no such pack
+     */
+    public synchronized TilePack openPack(Integer packId) {
+        TilePack pack = tilePackManager.preparePackForEditing(packId);
+        if (pack == null) {
+            return null;
+        }
+        pointManager.loadPoints();
+        editPack(packId);
+        return pack;
+    }
+
     /** Sets the pack currently being edited */
     public synchronized void editPack(Integer packId) {
         if (packId == null || !tilePackManager.getTilePacks().containsKey(packId)) {
@@ -56,10 +70,6 @@ public class TilePackEditingManager {
 
     public synchronized void stopEditing() {
         editingPackId = null;
-    }
-
-    public Integer getEditingPackId() {
-        return editingPackId;
     }
 
     public synchronized void onMenuEntryAdded(MenuEntryAdded event) {
