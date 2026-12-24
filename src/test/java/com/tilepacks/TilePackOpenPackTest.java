@@ -1,6 +1,9 @@
 package com.tilepacks;
 
 import com.tilepacks.data.ColorTileMarker;
+import com.tilepacks.logic.PointManager;
+import com.tilepacks.logic.TilePackEditingManager;
+import com.tilepacks.logic.TilePackManager;
 import net.runelite.api.Client;
 import net.runelite.api.IndexedObjectSet;
 import net.runelite.api.WorldEntity;

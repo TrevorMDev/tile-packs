@@ -2,9 +2,14 @@ package com.tilepacks;
 
 import com.google.gson.Gson;
 import com.google.inject.Provides;
-import com.tilepacks.ui.overlay.GroundMarkerMinimapOverlay;
-import com.tilepacks.ui.overlay.GroundMarkerOverlay;
-import com.tilepacks.ui.panel.TilePacksContainerPanel;
+import com.tilepacks.logic.FilterManager;
+import com.tilepacks.logic.PointManager;
+import com.tilepacks.logic.TilePackEditingManager;
+import com.tilepacks.logic.TilePackManager;
+import com.tilepacks.overlay.GroundMarkerMinimapOverlay;
+import com.tilepacks.overlay.GroundMarkerOverlay;
+import com.tilepacks.panel.TilePacksContainerPanel;
+import com.tilepacks.validation.TilePackMigrations;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.ChatMessageType;

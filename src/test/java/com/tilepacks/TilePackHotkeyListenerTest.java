@@ -1,6 +1,8 @@
 package com.tilepacks;
 
 import com.tilepacks.data.TilePack;
+import com.tilepacks.logic.PointManager;
+import com.tilepacks.logic.TilePackManager;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.Keybind;
 import org.junit.Test;

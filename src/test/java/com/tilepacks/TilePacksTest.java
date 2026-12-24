@@ -8,7 +8,7 @@ import org.junit.Before;
 
 import javax.inject.Inject;
 
-abstract class TilePacksTest {
+public abstract class TilePacksTest {
     @Inject
     protected Gson gson;
 
