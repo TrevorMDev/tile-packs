@@ -5,7 +5,16 @@ import com.tilepacks.logic.TilePackManager;
 import com.tilepacks.TilePacksConfig;
 import com.tilepacks.data.TilePack;
 import com.tilepacks.panel.TilePacksContainerPanel;
-import com.tilepacks.panel.editor.actions.*;
+import com.tilepacks.panel.editor.actions.BackLabel;
+import com.tilepacks.panel.editor.actions.BorderOpacityControl;
+import com.tilepacks.panel.editor.actions.BorderOpacityModeBox;
+import com.tilepacks.panel.editor.actions.BorderWidthControl;
+import com.tilepacks.panel.editor.actions.DefaultColorButton;
+import com.tilepacks.panel.editor.actions.DrawOnMinimapCheckBox;
+import com.tilepacks.panel.editor.actions.FillOpacityControl;
+import com.tilepacks.panel.editor.actions.ShowLabelsCheckBox;
+import com.tilepacks.panel.editor.actions.TitleField;
+import com.tilepacks.panel.editor.actions.UseForAllCheckBox;
 import lombok.Getter;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.PluginPanel;
@@ -25,8 +34,7 @@ public class TilePackEditorPanel extends PluginPanel {
     private final PointManager pointManager;
     private final TilePacksConfig config;
 
-    private final PendingSaves titleSaves;
-    private final PendingSaves settingSaves;
+    private final PendingSaves saves;
 
     private final TitleField titleField;
     private final DefaultColorButton defaultColorButton;
@@ -49,27 +57,25 @@ public class TilePackEditorPanel extends PluginPanel {
         this.config = config;
         setLayout(new BorderLayout());
 
-        // A title change does not affect the drawn tiles, setting changes do
-        titleSaves = new PendingSaves(() -> packId != null, () -> { });
-        settingSaves = new PendingSaves(() -> editablePackId() != null, pointManager::loadPoints);
+        saves = new PendingSaves(() -> editablePackId() != null, pointManager::loadPoints);
 
-        titleField = new TitleField(title -> titleSaves.saveLater("title",
+        titleField = new TitleField(title -> saves.saveLater("title",
                 () -> tilePackManager.updatePackTitle(packId, title)));
         defaultColorButton = new DefaultColorButton(colorPickerManager, this,
                 this::editablePackId, this::saveDefaultColor);
-        useForAllBox = new UseForAllCheckBox(selected -> settingSaves.saveNow("useForAll",
+        useForAllBox = new UseForAllCheckBox(selected -> saves.saveNow("useForAll",
                 () -> tilePackManager.updatePackOverrideColorActive(packId, selected)));
-        fillOpacityControl = new FillOpacityControl((value, debounce) -> saveSetting("fillOpacity", debounce,
+        fillOpacityControl = new FillOpacityControl((value, debounce) -> save("fillOpacity", debounce,
                 () -> tilePackManager.updatePackFillOpacity(packId, value.intValue())));
-        borderWidthControl = new BorderWidthControl((value, debounce) -> saveSetting("borderWidth", debounce,
+        borderWidthControl = new BorderWidthControl((value, debounce) -> save("borderWidth", debounce,
                 () -> tilePackManager.updatePackBorderWidth(packId, value.doubleValue())));
-        borderOpacityModeBox = new BorderOpacityModeBox(mode -> settingSaves.saveNow("borderOpacityMode",
+        borderOpacityModeBox = new BorderOpacityModeBox(mode -> saves.saveNow("borderOpacityMode",
                 () -> tilePackManager.updatePackOverrideOpacityMode(packId, mode)));
-        borderOpacityControl = new BorderOpacityControl((value, debounce) -> saveSetting("borderOpacity", debounce,
+        borderOpacityControl = new BorderOpacityControl((value, debounce) -> save("borderOpacity", debounce,
                 () -> tilePackManager.updatePackOverrideOpacity(packId, value.intValue())));
-        showLabelsBox = new ShowLabelsCheckBox(selected -> settingSaves.saveNow("showLabels",
+        showLabelsBox = new ShowLabelsCheckBox(selected -> saves.saveNow("showLabels",
                 () -> tilePackManager.updatePackShowLabels(packId, selected)));
-        drawOnMinimapBox = new DrawOnMinimapCheckBox(selected -> settingSaves.saveNow("drawOnMinimap",
+        drawOnMinimapBox = new DrawOnMinimapCheckBox(selected -> saves.saveNow("drawOnMinimap",
                 () -> tilePackManager.updatePackDrawTilesOnMinimap(packId, selected)));
 
         JPanel header = new JPanel(new BorderLayout());
@@ -144,14 +150,12 @@ public class TilePackEditorPanel extends PluginPanel {
 
     /** Stops the debounce timers and immediately saves any outstanding title or setting edit. */
     public void flushPendingTitle() {
-        titleSaves.flush();
-        settingSaves.flush();
+        saves.flush();
     }
 
     /** Cancels debounced edits that must not be written to a newly active profile. */
     public void cancelPendingTitle() {
-        titleSaves.cancel();
-        settingSaves.cancel();
+        saves.cancel();
     }
 
     /** The open pack's id, or null when no pack is open or it no longer exists. */
@@ -159,18 +163,18 @@ public class TilePackEditorPanel extends PluginPanel {
         return packId != null && tilePackManager.getTilePacks().containsKey(packId) ? packId : null;
     }
 
-    private void saveSetting(String key, boolean debounce, Runnable save) {
+    private void save(String key, boolean debounce, Runnable save) {
         if (debounce) {
-            settingSaves.saveLater(key, save);
+            saves.saveLater(key, save);
         } else {
-            settingSaves.saveNow(key, save);
+            saves.saveNow(key, save);
         }
     }
 
     private void saveDefaultColor(Integer selectedPackId, Color color) {
-        tilePackManager.updatePackDefaultColor(selectedPackId, color);
-        defaultColorButton.setColor(color);
-        // The default color also draws existing tiles, so the drawn points need refreshing
-        pointManager.loadPoints();
+        saves.saveNow("defaultColor", () -> {
+            tilePackManager.updatePackDefaultColor(selectedPackId, color);
+            defaultColorButton.setColor(color);
+        });
     }
 }
