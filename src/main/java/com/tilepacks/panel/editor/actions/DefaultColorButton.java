@@ -12,7 +12,8 @@ import java.util.function.Supplier;
 /** UI control that shows the pack's default color and opens a color picker to change it. */
 public class DefaultColorButton extends PreviewButton {
     public static final String TOOLTIP =
-            "<html>Default color for this pack's tiles. Used for new tiles you<br>mark, and for any tile that has no color of its own.</html>";
+            "<html>Default color for this pack's tiles. <br>New tiles you mark use this color.</html>";
+    private static final float FONT_SIZE = 16f;
 
     private final ColorPickerManager colorPickerManager;
     private final Component anchor;
@@ -30,6 +31,8 @@ public class DefaultColorButton extends PreviewButton {
         this.anchor = anchor;
         this.packId = packId;
         this.onPicked = onPicked;
+        // Keeps the current font family and only changes the size
+        setFont(getFont().deriveFont(FONT_SIZE));
         setToolTipText(TOOLTIP);
         addActionListener(event -> openColorPicker());
     }

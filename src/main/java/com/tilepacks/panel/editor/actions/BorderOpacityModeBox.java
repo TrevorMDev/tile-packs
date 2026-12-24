@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 /** UI control for the pack's border opacity mode. Only reports changes made by the user. */
 public class BorderOpacityModeBox extends JComboBox<OverrideOpacityMode> {
     public static final String TOOLTIP =
-            "<html>Controls the opacity of this pack's tile borders.<br>Off: tiles keep their own opacity.<br>All: every tile border uses the Border Opacity.<br>Cap: border opacity is lowered to the Border Opacity,<br>but never raised.</html>";
+            "<html>Controls the opacity of this pack's tile borders.<br>Off: tiles each use the opacity from their color.<br>All: every tile border uses the Border Opacity.<br>Cap: border opacity is lowered to the Border Opacity,<br>but never raised.</html>";
 
     private boolean updating;
 

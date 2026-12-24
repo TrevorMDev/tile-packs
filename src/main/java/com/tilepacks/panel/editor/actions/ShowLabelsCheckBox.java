@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 public class ShowLabelsCheckBox extends PackCheckBox {
     public ShowLabelsCheckBox(Consumer<Boolean> onToggle) {
         super("Show labels",
-                "When checked, this pack's tile labels are shown in the game world.",
+                "When checked, all tile labels are shown.",
                 onToggle);
     }
 }

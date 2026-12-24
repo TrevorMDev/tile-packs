@@ -14,85 +14,53 @@ public interface TilePacksConfig extends Config {
     double MAX_BORDER_WIDTH = 10;
     int MAX_OVERRIDE_OPACITY = 100;
 
-    @ConfigItem(
-            keyName = "hidePlugin",
-            name = "Hide on toolbar",
-            description = "When checked, the plugin will not appear in the tool bar"
-    )
-    default boolean hidePlugin() {
-        return false;
-    }
-
-    @ConfigItem(
-            keyName = "showLabels",
-            name = "Default Show Labels",
-            description = "Default for packs: when checked, tile labels render as defined in each pack. Each pack can set its own in the pack editor"
-    )
-    default boolean showLabels() {
-        return true;
-    }
-
-    @ConfigItem(
-            keyName = "overrideColorActive",
-            name = "Default Override Color Active",
-            description = "Default for packs: when checked, all tiles of a pack render in the pack's default color. Each pack can set its own in the pack editor"
-    )
-    default boolean overrideColorActive() {
-        return false;
-    }
-
     @Alpha
     @ConfigItem(
             keyName = "overrideColor",
-            name = "Default Override Color",
-            description = "Color used for packs that have no default color of their own: for new tiles, tiles without a color, and packs with override color active"
+            name = "Default Color",
+            description = "Becomes the default color of a pack when a new pack is created.",
+            position = 1
     )
     default Color overrideColor() {
         return Color.YELLOW;
     }
 
     @ConfigItem(
-            keyName = "drawTilesOnMinimmap",
-            name = "Default Draw Tiles on Minimap",
-            description = "Default for packs: whether tiles are drawn on the minimap. Each pack can set its own in the pack editor"
+            keyName = "overrideColorActive",
+            name = "Use Color For All",
+            description = "When checked, all packs will use the default color for all tiles by default.  Per pack setting supersedes this config.",
+            position = 2
     )
-    default boolean drawTilesOnMinimmap() {
+    default boolean overrideColorActive() {
         return false;
-    }
-
-    @ConfigItem(
-            keyName = "borderWidth",
-            name = "Default Border Width",
-            description = "Default width of the marked tile border (0-10). Each pack can set its own in the pack editor"
-    )
-    default double borderWidth() {
-        return 2;
     }
 
     @Range(min = 0, max = MAX_FILL_OPACITY)
     @ConfigItem(
             keyName = "fillOpacity",
-            name = "Default Fill Opacity",
-            description = "Default opacity of the tile fill color (0-255). Each pack can set its own in the pack editor"
+            name = "Fill Opacity",
+            description = "Opacity of the tile fill (0-255). Per pack setting supersedes this config.",
+            position = 3
     )
     default int fillOpacity() {
         return 50;
     }
 
-    @Range(min = 0, max = MAX_OVERRIDE_OPACITY)
     @ConfigItem(
-            keyName = "overrideOpacity",
-            name = "Default Override Opacity",
-            description = "Default opacity (0-100) used by the override opacity mode. Each pack can set its own in the pack editor"
+            keyName = "borderWidth",
+            name = "Border Width",
+            description = "Width of the marked tile border (0-10). Per pack setting supersedes this config.",
+            position = 4
     )
-    default int overrideOpacity() {
-        return 100;
+    default double borderWidth() {
+        return 2;
     }
 
     @ConfigItem(
             keyName = "overrideOpacityMode",
-            name = "Default Override Opacity Mode",
-            description = "Default mode. Off: No override. All: Always use Override. Cap: Opacity reduced to Override, but not raised if lower. Each pack can set its own in the pack editor"
+            name = "Border Opacity Mode",
+            description = "Off: No override. All: Always use Override. Cap: Opacity reduced to Override, but not raised if lower. Per pack setting supersedes this config.",
+            position = 5
     )
     default OverrideOpacityMode overrideOpacityMode() {
         return OverrideOpacityMode.OFF;
@@ -113,5 +81,47 @@ public interface TilePacksConfig extends Config {
         public String toString() {
             return label;
         }
+    }
+
+    @Range(min = 0, max = MAX_OVERRIDE_OPACITY)
+    @ConfigItem(
+            keyName = "overrideOpacity",
+            name = "Override Opacity",
+            description = "opacity (0-100) used by the override opacity mode. Per pack setting supersedes this config.",
+            position = 6
+    )
+    default int overrideOpacity() {
+        return 100;
+    }
+
+    @ConfigItem(
+            keyName = "showLabels",
+            name = "Show Labels",
+            description = "When checked, tile labels will render. Per pack setting supersedes this config.",
+            position = 7
+    )
+    default boolean showLabels() {
+        return true;
+    }
+
+    //TODO fix this typo one day, needs a migration to support.
+    @ConfigItem(
+            keyName = "drawTilesOnMinimmap",
+            name = "Draw Tiles on Minimap",
+            description = "When checked, tiles are drawn on the minimap. Per pack setting supersedes this config.",
+            position = 8
+    )
+    default boolean drawTilesOnMinimmap() {
+        return false;
+    }
+
+    @ConfigItem(
+            keyName = "hidePlugin",
+            name = "Hide on toolbar",
+            description = "When checked, the plugin will not appear in the tool bar",
+            position = 9
+    )
+    default boolean hidePlugin() {
+        return false;
     }
 }

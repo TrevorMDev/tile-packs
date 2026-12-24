@@ -62,6 +62,8 @@ Selecting this will show the tile packs and all their options.
 
 Choose **Edit** ![edit icon](src/main/resources/com/tilepacks/edit_icon.png) on any pack to open the pack editor, which replaces the pack list with an edit panel.
 
+Once the edit panel is opened for a pack, a snapshot of the plugin global configs is taken for that pack and saved. Changes to the plugin configs will not affect any previously edited packs.
+
 ---
 
 The edit panel allows you to:
@@ -87,7 +89,7 @@ While in edit mode for a pack, hold **Shift** and right click to interact with a
 
 Title changes are saved automatically.
 
-Tile colors are drawn in this order: the global override color when enabled > the tile's own color > the pack's default color > then yellow.
+Tile colors are drawn in this order: the packs default color if override is on > the global override color if global override is on > the tile's own color > the pack's default color > then yellow.
 
 ### Adding a custom pack
 ![Adding a custom pack](readme_resources/adding_custom_pack_buttons.png)
