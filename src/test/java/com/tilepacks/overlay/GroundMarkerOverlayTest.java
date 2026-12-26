@@ -2,16 +2,19 @@ package com.tilepacks.overlay;
 
 import com.tilepacks.TilePacksConfig;
 import com.tilepacks.TilePacksConfig.OverrideOpacityMode;
+import com.tilepacks.TilePacksTest;
+import com.tilepacks.data.GroundMarkerPoint;
 import org.junit.Test;
 
 import java.awt.Color;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-public class GroundMarkerOverlayTest {
+public class GroundMarkerOverlayTest extends TilePacksTest {
     private static final Color OPAQUE = new Color(10, 20, 30, 255);
     private static final Color FAINT = new Color(10, 20, 30, 40);
     private static final Color TILE = new Color(1, 2, 3);
@@ -220,6 +223,18 @@ public class GroundMarkerOverlayTest {
     @Test
     public void tilesWithNoColorAnywhereUseTheConfigOverrideColor() {
         assertEquals(CONFIG, GroundMarkerOverlay.resolveTileColor(null, null, false, colorConfig(false)));
+    }
+
+    /** Issue #57: a Ground Markers export can leave out "color", and that tile must still be drawn. */
+    @Test
+    public void importedTilesWithoutAColorAreDrawnYellowByDefault() {
+        GroundMarkerPoint tile = gson.fromJson(
+                "{\"regionId\":12612,\"regionX\":31,\"regionY\":34,\"z\":1,\"label\":\"36\"}",
+                GroundMarkerPoint.class);
+
+        assertNull(tile.getColor());
+        assertEquals(Color.YELLOW,
+                GroundMarkerOverlay.resolveTileColor(tile.getColor(), null, false, new TilePacksConfig() { }));
     }
 
     @Test
