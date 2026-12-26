@@ -39,6 +39,7 @@ public class TilePackManager {
     private static final String CUSTOM_ID = "customId";
     private static final String PACK_PREFIX = "pack_";
     private static final String PACKS_PREFIX = "packs";
+    private static final String EDIT_TIP_DISMISSED = "editTipDismissed";
     private static final Type TILE_LIST_TYPE = new TypeToken<List<GroundMarkerPoint>>() {
     }.getType();
 
@@ -386,6 +387,17 @@ public class TilePackManager {
         }
         pack.hotkey = hotkey;
         updatePack(pack);
+    }
+
+    /**
+     * Whether the user has closed the edit mode tip. Dismissal is permanent per user profile.
+     */
+    public boolean isEditTipDismissed() {
+        return Boolean.parseBoolean(configManager.getConfiguration(CONFIG_GROUP, EDIT_TIP_DISMISSED));
+    }
+
+    public void dismissEditTip() {
+        configManager.setConfiguration(CONFIG_GROUP, EDIT_TIP_DISMISSED, String.valueOf(true));
     }
 
     public boolean isPackEnabled(Integer packId) {

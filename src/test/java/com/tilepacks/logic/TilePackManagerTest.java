@@ -925,6 +925,20 @@ public class TilePackManagerTest extends TilePacksTest {
         assertEquals(KeyEvent.VK_F2, gson.fromJson(values.get("pack_1"), TilePack.class).hotkey.getKeyCode());
     }
 
+    @Test
+    public void dismissedEditTipStaysDismissed() {
+        ConfigManager configManager = mockConfigManager();
+        Map<String, String> values = new HashMap<>();
+        stubConfiguration(configManager, values);
+        TilePackManager manager = new TilePackManager(gson, configManager, config);
+
+        assertFalse(manager.isEditTipDismissed());
+        manager.dismissEditTip();
+
+        assertTrue(manager.isEditTipDismissed());
+        assertTrue(new TilePackManager(gson, configManager, config).isEditTipDismissed());
+    }
+
     private static GroundMarkerPoint point(int regionX, String label) {
         return new GroundMarkerPoint(12850, regionX, 29, 2, Color.RED, label);
     }

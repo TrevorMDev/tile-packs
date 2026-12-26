@@ -15,6 +15,8 @@ public class TitleField extends JTextField {
 
     public TitleField(Consumer<String> onEdit) {
         this.onEdit = onEdit;
+        setBackground(InputStyle.BACKGROUND);
+        putClientProperty(InputStyle.KEY, "borderColor: " + InputStyle.hex(InputStyle.BACKGROUND));
         setColumns(24);
         int height = getPreferredSize().height + 4;
         setPreferredSize(new Dimension(getPreferredSize().width, height));

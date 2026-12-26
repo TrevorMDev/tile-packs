@@ -34,6 +34,8 @@ public class DefaultColorButton extends PreviewButton {
         // Keeps the current font family and only changes the size
         setFont(getFont().deriveFont(FONT_SIZE));
         setToolTipText(TOOLTIP);
+        // The theme's border would make the swatch look like it grows on focus
+        setBorderPainted(false);
         addActionListener(event -> openColorPicker());
     }
 
