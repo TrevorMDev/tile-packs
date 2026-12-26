@@ -23,6 +23,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.util.Map;
 
 /**
  * UI control that sets the hotkey that toggles a pack on and off.
@@ -45,6 +46,31 @@ public class HotkeyLabel extends JLabel {
     // The RuneScape font's glyphs sit high in their line box, so push the text down a little to look
     // vertically centered next to the icons. Tune this if the font or row changes.
     private static final int TEXT_Y_OFFSET = 2;
+
+    // macOS names many keys with symbols that the RuneScape font can't draw, so show words instead
+    private static final Map<String, String> KEY_SYMBOL_NAMES = Map.ofEntries(
+            Map.entry("\u2318", "Cmd"),
+            Map.entry("\u2303", "Ctrl"),
+            Map.entry("\u2325", "Option"),
+            Map.entry("\u21e7", "Shift"),
+            Map.entry("\u2423", "Space"),
+            Map.entry("\u23ce", "Enter"),
+            Map.entry("\u21e5", "Tab"),
+            Map.entry("\u232b", "Backspace"),
+            Map.entry("\u2326", "Delete"),
+            Map.entry("\u238b", "Escape"),
+            Map.entry("\u2327", "Clear"),
+            Map.entry("\u21ea", "Caps Lock"),
+            Map.entry("\u2190", "Left"),
+            Map.entry("\u2191", "Up"),
+            Map.entry("\u2192", "Right"),
+            Map.entry("\u2193", "Down"),
+            Map.entry("\u2196", "Home"),
+            Map.entry("\u2198", "End"),
+            Map.entry("\u21de", "Page Up"),
+            Map.entry("\u21df", "Page Down"),
+            Map.entry("\u2399", "Print Screen"),
+            Map.entry("\u2328", "NumPad"));
 
     private static final Color TEXT_COLOR = ColorScheme.LIGHT_GRAY_COLOR;
     private static final Color TEXT_HOVER_COLOR = ColorUtil.colorWithAlpha(ColorScheme.LIGHT_GRAY_COLOR, 128);
@@ -113,6 +139,18 @@ public class HotkeyLabel extends JLabel {
         }
     }
 
+    /**
+     * Returns the key text with every macOS key symbol replaced by its name. Other text is unchanged.
+     * Package private and static so it can be unit tested on any OS.
+     */
+    static String toDisplayText(String keyText) {
+        String text = keyText;
+        for (Map.Entry<String, String> symbol : KEY_SYMBOL_NAMES.entrySet()) {
+            text = text.replace(symbol.getKey(), symbol.getValue());
+        }
+        return text;
+    }
+
     @Nullable
     private Keybind currentHotkey() {
         // Read from the manager each time: it can swap the pack instance when a bundled pack is first edited
@@ -135,10 +173,11 @@ public class HotkeyLabel extends JLabel {
             setIcon(hovering ? UNSET_ICON_HOVER : UNSET_ICON);
             setToolTipText("Click to set a hotkey that toggles this pack");
         } else {
+            String text = toDisplayText(hotkey.toString());
             setIcon(null);
-            setText(hotkey.toString());
+            setText(text);
             setForeground(hovering ? TEXT_HOVER_COLOR : TEXT_COLOR);
-            setToolTipText("Hotkey: " + hotkey + " (click to change, right click to clear)");
+            setToolTipText("Hotkey: " + text + " (click to change, right click to clear)");
         }
         // The preferred size changes with the content
         revalidate();
