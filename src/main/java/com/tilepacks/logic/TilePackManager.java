@@ -83,10 +83,15 @@ public class TilePackManager {
                     resourcePack.hotkey = savedPack.hotkey;
                 }
             }
-
             for (TilePack pack : parsed.values()) {
                 pack.parsedPackTiles = parseTiles(pack.packTiles);
+                if (pack.parsedPackTiles == null) {
+                    log.warn("Skipping tile pack {} because its tile data is invalid", pack.id);
+                }
             }
+            parsed.values().removeIf(pack -> pack.parsedPackTiles == null);
+
+            tilePacks = parsed;
 
             tilePacks = parsed;
         } catch (Exception e) {
