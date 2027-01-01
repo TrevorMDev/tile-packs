@@ -103,7 +103,7 @@ public class TilePacksPlugin extends Plugin {
         navButton = NavigationButton.builder()
                 .tooltip("Tile Packs")
                 .icon(icon)
-                .priority(4)//how is this determined? Could it be a config?
+                .priority(4)
                 .panel(panel)
                 .build();
 
@@ -122,6 +122,10 @@ public class TilePacksPlugin extends Plugin {
 
     @Override
     protected void shutDown() throws Exception {
+        // Nothing was initialized when startUp stopped at a failed migration
+        if (navButton == null) {
+            return;
+        }
         if (panel != null) {
             panel.cancelPendingTitleEdit();
         }
@@ -134,13 +138,18 @@ public class TilePacksPlugin extends Plugin {
         overlayManager.remove(overlay);
         overlayManager.remove(minimapOverlay);
         clientToolbar.removeNavigation(navButton);
+        // A profile change reuses this instance, so a failed restart must not leave the old profile's objects behind
+        panel = null;
+        navButton = null;
+        pointManager = null;
+        tilePackEditingManager = null;
         log.debug("Tile Packs Plugin stopped");
     }
 
     @Subscribe
     public void onConfigChanged(final ConfigChanged event) {
         if (event.getGroup().equals(TilePacksConfig.GROUP)) {
-            if (event.getKey().equals("hidePlugin")) {
+            if (navButton != null && event.getKey().equals("hidePlugin")) {
                 if (config.hidePlugin()) {
                     clientToolbar.removeNavigation(navButton);
                 } else {
@@ -170,6 +179,9 @@ public class TilePacksPlugin extends Plugin {
 
     @Subscribe
     public void onWorldViewLoaded(WorldViewLoaded event) {
+        if (pointManager == null) {
+            return;
+        }
         log.debug("Changing world view");
         // map region has just been updated
         pointManager.loadWorldViewPoints(event.getWorldView());
